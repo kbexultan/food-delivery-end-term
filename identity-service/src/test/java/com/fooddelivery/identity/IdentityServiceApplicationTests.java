@@ -1,5 +1,6 @@
 package com.fooddelivery.identity;
 
+import com.fooddelivery.identity.application.AuthService;
 import com.fooddelivery.identity.domain.Role;
 import com.fooddelivery.identity.domain.User;
 import com.fooddelivery.identity.persistence.UserRepository;
@@ -40,5 +41,16 @@ class IdentityServiceApplicationTests {
         User admin = userRepository.findByEmail("admin@food.local").orElseThrow();
         assertThat(admin.getRole()).isEqualTo(Role.ADMIN);
         assertThat(admin.isEnabled()).isTrue();
+    }
+
+    @Autowired
+    AuthService authService;
+
+    // Проверяем, что BCrypt-хеши в V2__seed_demo_users.sql соответствуют паролям из README
+    @Test
+    void demoUsersCanLogInWithDocumentedPasswords() {
+        assertThat(authService.login("admin@food.local", "Admin123!").accessToken()).isNotBlank();
+        assertThat(authService.login("owner@food.local", "Owner123!").accessToken()).isNotBlank();
+        assertThat(authService.login("customer@food.local", "Customer123!").accessToken()).isNotBlank();
     }
 }
