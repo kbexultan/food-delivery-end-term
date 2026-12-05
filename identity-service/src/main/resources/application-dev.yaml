@@ -1,0 +1,9 @@
+# Профиль dev: локальный запуск из IDE.
+# Переменные окружения (IDENTITY_DB_URL и т.д.) берутся из .env (см. .env.example в корне репозитория).
+spring:
+  jpa:
+    show-sql: true   # видно SQL в консоли, удобно при разработке
+
+logging:
+  level:
+    com.fooddelivery: DEBUG

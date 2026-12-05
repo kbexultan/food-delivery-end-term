@@ -1,0 +1,10 @@
+# Профиль docker: запуск в docker compose.
+# Переменные окружения передаёт compose (значения из .env).
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: INFO
+    com.fooddelivery: INFO
