@@ -3,7 +3,10 @@ package com.fooddelivery.identity.web;
 import com.fooddelivery.identity.application.EmailAlreadyUsedException;
 import com.fooddelivery.identity.application.InvalidCredentialsException;
 import com.fooddelivery.identity.application.UserNotFoundException;
+import com.fooddelivery.identity.domain.AddressLimitExceededException;
+import com.fooddelivery.identity.domain.AddressNotFoundException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -44,6 +47,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(UserNotFoundException.class)
     public ProblemDetail handleUserNotFound(UserNotFoundException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(AddressNotFoundException.class)
+    public ProblemDetail handleAddressNotFound(AddressNotFoundException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    @ExceptionHandler(AddressLimitExceededException.class)
+    public ProblemDetail handleAddressLimit(AddressLimitExceededException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    }
+
+    // @Version: кто-то изменил этого пользователя параллельно → 409, клиент может повторить запрос
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleOptimisticLock(OptimisticLockingFailureException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Data was modified concurrently, please retry");
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
