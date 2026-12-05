@@ -1,0 +1,7 @@
+# Профиль test для gateway. Ключ случайный при каждом запуске, в репозитории секрета нет.
+app:
+  jwt:
+    secret: ${random.value}${random.value}
+    issuer: food-delivery-test
+  cors:
+    allowed-origin: http://localhost:3000
