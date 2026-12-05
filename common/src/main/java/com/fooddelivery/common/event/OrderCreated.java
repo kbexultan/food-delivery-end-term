@@ -1,0 +1,26 @@
+package com.fooddelivery.common.event;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+public record OrderCreated(
+        UUID eventId,
+        String eventType,
+        Instant occurredAt,
+        UUID correlationId,
+        UUID orderId,
+        Long customerId,
+        Long restaurantId,
+        BigDecimal totalAmount,
+        List<OrderItemPayload> items) implements OrderEvent {
+
+    public static final String TYPE = "OrderCreated";
+
+    public static OrderCreated of(UUID orderId, UUID correlationId, Long customerId, Long restaurantId,
+                                  BigDecimal totalAmount, List<OrderItemPayload> items) {
+        return new OrderCreated(UUID.randomUUID(), TYPE, Instant.now(), correlationId, orderId,
+                customerId, restaurantId, totalAmount, items);
+    }
+}

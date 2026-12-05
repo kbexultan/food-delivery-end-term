@@ -1,3 +1,41 @@
+server:
+  port: 8082
+
 spring:
   application:
     name: order-service
+  datasource:
+    url: ${ORDER_DB_URL:jdbc:postgresql://localhost:5432/orders}
+    username: ${ORDER_DB_USER:postgres}
+    password: ${ORDER_DB_PASSWORD:postgres}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        spring.json.type.mapping: >-
+          OrderCreated:com.fooddelivery.common.event.OrderCreated
+    consumer:
+      group-id: order-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.fooddelivery.common.event
+        spring.json.type.mapping: >-
+          StockReserved:com.fooddelivery.common.event.StockReserved,
+          StockRejected:com.fooddelivery.common.event.StockRejected
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
