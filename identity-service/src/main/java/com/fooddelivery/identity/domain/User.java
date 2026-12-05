@@ -75,6 +75,15 @@ public class User {
         this.createdAt = Instant.now();
     }
 
+    // Пользователь меняет только имя и телефон. Email и роль так не меняются.
+    public void updateProfile(String fullName, String phone) {
+        if (fullName == null || fullName.isBlank()) {
+            throw new IllegalArgumentException("Full name must not be empty");
+        }
+        this.fullName = fullName;
+        this.phone = phone;
+    }
+
     public UUID getId() {
         return id;
     }
