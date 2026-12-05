@@ -1,5 +1,13 @@
 # Профиль test: включается в тестах через @ActiveProfiles("test").
 # База данных подставляется Testcontainers (@ServiceConnection), поэтому здесь её нет.
+
+app:
+  jwt:
+    # ${random.value} — встроенный в Spring генератор случайной строки (32 hex-символа).
+    # Ключ новый при каждом запуске тестов, поэтому никакого секрета в репозитории нет.
+    secret: ${random.value}${random.value}
+    issuer: food-delivery-test
+
 logging:
   level:
     root: WARN
