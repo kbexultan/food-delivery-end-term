@@ -1,7 +1,9 @@
 package com.fooddelivery.identity.web;
 
 import com.fooddelivery.identity.application.IssuedToken;
+import com.fooddelivery.identity.domain.Address;
 import com.fooddelivery.identity.domain.User;
+import com.fooddelivery.identity.web.dto.AddressResponse;
 import com.fooddelivery.identity.web.dto.TokenResponse;
 import com.fooddelivery.identity.web.dto.UserResponse;
 import org.springframework.stereotype.Component;
@@ -25,5 +27,16 @@ public class UserMapper {
 
     public TokenResponse toResponse(IssuedToken token) {
         return new TokenResponse(token.accessToken(), "Bearer", token.expiresInSeconds());
+    }
+
+    public AddressResponse toResponse(Address address) {
+        return new AddressResponse(
+                address.getId(),
+                address.getLabel(),
+                address.getCity(),
+                address.getStreet(),
+                address.getBuilding(),
+                address.getApartment(),
+                address.isDefault());
     }
 }
