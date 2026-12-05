@@ -1,3 +1,11 @@
 spring:
   application:
     name: gateway
+
+# --- Security (зона Security lead) ---
+app:
+  jwt:
+    secret: ${JWT_SECRET}               # тот же ключ, что у identity-service
+    issuer: ${JWT_ISSUER:food-delivery}
+  cors:
+    allowed-origin: ${CORS_ALLOWED_ORIGIN}   # адрес фронтенда, например http://localhost:3000

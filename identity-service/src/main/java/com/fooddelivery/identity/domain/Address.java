@@ -52,7 +52,9 @@ public class Address {
     protected Address() {
     }
 
-    // package-private: создавать адрес будет только User (метод addAddress появится на шаге с адресами)
+    // Методы ниже package-private (без public): вызвать их может только User из того же пакета.
+    // Поэтому правило "ровно один default" нельзя обойти, например, из контроллера.
+
     Address(User user, String label, String city, String street, String building, String apartment) {
         this.user = user;
         this.label = label;
@@ -62,6 +64,22 @@ public class Address {
         this.apartment = apartment;
         this.isDefault = false;
         this.createdAt = Instant.now();
+    }
+
+    void update(String label, String city, String street, String building, String apartment) {
+        this.label = label;
+        this.city = city;
+        this.street = street;
+        this.building = building;
+        this.apartment = apartment;
+    }
+
+    void markDefault() {
+        this.isDefault = true;
+    }
+
+    void unmarkDefault() {
+        this.isDefault = false;
     }
 
     public UUID getId() {
