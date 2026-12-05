@@ -1,0 +1,6 @@
+# Профиль test: включается в тестах через @ActiveProfiles("test").
+# База данных подставляется Testcontainers (@ServiceConnection), поэтому здесь её нет.
+logging:
+  level:
+    root: WARN
+    com.fooddelivery: INFO
