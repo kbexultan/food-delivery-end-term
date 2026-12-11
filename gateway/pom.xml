@@ -23,6 +23,11 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
+		<!-- Общий Swagger UI на gateway: документация identity/order/menu в одном месте -->
+		<dependency>
+			<groupId>org.springdoc</groupId>
+			<artifactId>springdoc-openapi-starter-webflux-ui</artifactId>
+		</dependency>
 		<!-- Security: проверка JWT на входе (reactive resource server) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
