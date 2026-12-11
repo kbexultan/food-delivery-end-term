@@ -1,3 +1,4 @@
+// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.gateway.security;
 
 import com.fooddelivery.common.security.JwtProperties;
@@ -45,6 +46,7 @@ class GatewaySecurityTest {
 
     private static final AtomicInteger backendCalls = new AtomicInteger();
     private static volatile String receivedAuthorization;
+    private static volatile String receivedCorrelationId;
     private static final HttpServer backend = startBackend();
 
     private static HttpServer startBackend() {
@@ -53,6 +55,7 @@ class GatewaySecurityTest {
             server.createContext("/", exchange -> {
                 backendCalls.incrementAndGet();
                 receivedAuthorization = exchange.getRequestHeaders().getFirst("Authorization");
+                receivedCorrelationId = exchange.getRequestHeaders().getFirst("X-Correlation-Id");
                 byte[] body = "ok".getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, body.length);
                 exchange.getResponseBody().write(body);
@@ -89,6 +92,28 @@ class GatewaySecurityTest {
     void reset() {
         backendCalls.set(0);
         receivedAuthorization = null;
+        receivedCorrelationId = null;
+    }
+
+    @Test
+    void correlationIdIsGeneratedAndPassedToService() {
+        String returned = client.get().uri("/api/v1/echo/hello")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + validToken())
+                .exchange()
+                .expectStatus().isOk()
+                .returnResult(String.class).getResponseHeaders().getFirst("X-Correlation-Id");
+
+        assertThat(returned).isNotBlank();
+        assertThat(receivedCorrelationId).isEqualTo(returned); // сервис получил тот же id
+    }
+
+    @Test
+    void clientCorrelationIdIsKeptEvenOn401() {
+        client.get().uri("/api/v1/echo/hello")
+                .header("X-Correlation-Id", "my-trace-42")
+                .exchange()
+                .expectStatus().isUnauthorized()
+                .expectHeader().valueEquals("X-Correlation-Id", "my-trace-42");
     }
 
     private String validToken(SecretKeySpec key, String issuer) {
