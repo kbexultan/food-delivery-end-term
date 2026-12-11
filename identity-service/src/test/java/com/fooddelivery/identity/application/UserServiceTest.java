@@ -1,3 +1,4 @@
+// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity.application;
 
 import com.fooddelivery.identity.domain.Email;
@@ -10,11 +11,18 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -44,5 +52,34 @@ class UserServiceTest {
 
         assertThat(updated.getFullName()).isEqualTo("New Name");
         assertThat(updated.getPhone()).isEqualTo("+77001112233");
+    }
+
+    @Test
+    void search_buildsLowercaseLikePattern() {
+        when(userRepository.search(any(), any(), any(), any())).thenReturn(Page.empty());
+        PageRequest page = PageRequest.of(0, 20, Sort.by("email"));
+
+        userService.search(Role.CUSTOMER, "  Food ", null, page);
+
+        verify(userRepository).search(Role.CUSTOMER, null, "%food%", page);
+    }
+
+    @Test
+    void search_withoutEmailMatchesEverything() {
+        when(userRepository.search(any(), any(), any(), any())).thenReturn(Page.empty());
+        PageRequest page = PageRequest.of(0, 20);
+
+        userService.search(null, null, true, page);
+
+        verify(userRepository).search(null, true, "%", page);
+    }
+
+    @Test
+    void search_bySecretFieldIsRejected() {
+        PageRequest page = PageRequest.of(0, 20, Sort.by("passwordHash"));
+
+        assertThatThrownBy(() -> userService.search(null, null, null, page))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(userRepository);
     }
 }
