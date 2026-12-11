@@ -1,8 +1,6 @@
-x-app-healthcheck: &app-healthcheck
-  interval: 10s
-  timeout: 5s
-  retries: 12
-  start_period: 40s
+# Ответственный по плану: Zhiger. Написал: Temirbek (PR #9), доработал Bexultan.
+# Запуск всей системы:  cp .env.example .env  (и поменять значения)  →  docker compose up --build
+# Все пароли и ключи берутся из .env (он в .gitignore), в этом файле секретов нет.
 
 services:
   postgres:
@@ -10,131 +8,122 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    ports:
-      - "${POSTGRES_PORT}:5432"
+      POSTGRES_DB: postgres
+      # Для init-databases.sh: создать базы и пользователей сервисов
+      IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
+      ORDER_DB_USERNAME: ${ORDER_DB_USERNAME}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD}
+      MENU_DB_USERNAME: ${MENU_DB_USERNAME}
+      MENU_DB_PASSWORD: ${MENU_DB_PASSWORD}
     volumes:
+      - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
       - postgres-data:/var/lib/postgresql/data
-      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"   # для запуска сервисов из IDE
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   kafka:
-    image: apache/kafka:3.9.0
+    image: apache/kafka:3.8.0
     environment:
       KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:9094,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:${KAFKA_EXTERNAL_PORT}
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_PROCESS_ROLES: broker,controller          # KRaft: без ZooKeeper
+      # INTERNAL — для контейнеров (kafka:29092), EXTERNAL — для сервисов, запущенных из IDE (localhost:9092)
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
     ports:
-      - "${KAFKA_EXTERNAL_PORT}:9094"
-    volumes:
-      - kafka-data:/var/lib/kafka/data
+      - "9092:9092"
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
       interval: 10s
       timeout: 10s
-      retries: 12
-      start_period: 20s
+      retries: 20
 
   identity-service:
-    restart: unless-stopped
     build:
       context: .
       dockerfile: identity-service/Dockerfile
     environment:
-      SERVER_PORT: 8081
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/identity_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_PROFILES_ACTIVE: docker
+      IDENTITY_DB_URL: jdbc:postgresql://postgres:5432/identity
+      IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME}
+      IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
-    ports:
-      - "${IDENTITY_PORT}:8081"
+      JWT_ISSUER: ${JWT_ISSUER}
+      JWT_ACCESS_TOKEN_TTL: ${JWT_ACCESS_TOKEN_TTL}
     depends_on:
       postgres:
         condition: service_healthy
-    healthcheck:
-      <<: *app-healthcheck
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep -q '\"status\":\"UP\"'"]
+    ports:
+      - "8081:8081"
 
   order-service:
-    restart: unless-stopped
     build:
       context: .
       dockerfile: order-service/Dockerfile
     environment:
-      SERVER_PORT: 8082
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/order_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-    ports:
-      - "${ORDER_PORT}:8082"
+      ORDER_DB_URL: jdbc:postgresql://postgres:5432/orders
+      ORDER_DB_USERNAME: ${ORDER_DB_USERNAME}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MENU_SERVICE_URL: http://menu-service:8083
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER}
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    healthcheck:
-      <<: *app-healthcheck
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/actuator/health | grep -q '\"status\":\"UP\"'"]
+    ports:
+      - "8082:8082"
 
   menu-service:
-    restart: unless-stopped
     build:
       context: .
       dockerfile: menu-service/Dockerfile
     environment:
-      SERVER_PORT: 8083
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/menu_db
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-    ports:
-      - "${MENU_PORT}:8083"
+      MENU_DB_URL: jdbc:postgresql://postgres:5432/menu
+      MENU_DB_USERNAME: ${MENU_DB_USERNAME}
+      MENU_DB_PASSWORD: ${MENU_DB_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_ISSUER: ${JWT_ISSUER}
     depends_on:
       postgres:
         condition: service_healthy
       kafka:
         condition: service_healthy
-    healthcheck:
-      <<: *app-healthcheck
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health | grep -q '\"status\":\"UP\"'"]
+    ports:
+      - "8083:8083"
 
   gateway:
-    restart: unless-stopped
     build:
       context: .
       dockerfile: gateway/Dockerfile
     environment:
-      SERVER_PORT: 8080
       IDENTITY_SERVICE_URL: http://identity-service:8081
       ORDER_SERVICE_URL: http://order-service:8082
       MENU_SERVICE_URL: http://menu-service:8083
       JWT_SECRET: ${JWT_SECRET}
-    ports:
-      - "${GATEWAY_PORT}:8080"
+      JWT_ISSUER: ${JWT_ISSUER}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN}
     depends_on:
-      identity-service:
-        condition: service_healthy
-      order-service:
-        condition: service_healthy
-      menu-service:
-        condition: service_healthy
-    healthcheck:
-      <<: *app-healthcheck
-      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q '\"status\":\"UP\"'"]
+      - identity-service
+      - order-service
+      - menu-service
+    ports:
+      - "8080:8080"   # единая точка входа для клиента
 
 volumes:
   postgres-data:
-  kafka-data:
