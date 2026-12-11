@@ -110,7 +110,8 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-s
 ```
 
 ### Demo: the failure scenario on demand
-Create an order whose price does not match the menu (or whose quantity exceeds stock). See `http/order-demo.http`, request "FAILURE".
+Order more than the stock: the seeded Classic Burger has 100 in stock, so after the successful order (2 taken) an order for 100 is rejected by menu and ends CANCELLED. See step 9 in `http/order-demo.http`.
+An unknown dish, a dish from another restaurant, or a total below the minimum is stopped earlier by order-service itself (HTTP 422) and creates no order. A wrong price is rejected by menu (StockRejected).
 
 ## Metrics and health
 - `GET /actuator/health/liveness` and `/readiness` (probes are enabled in application.yaml).

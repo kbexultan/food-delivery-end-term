@@ -58,14 +58,15 @@ Authorization: Bearer {{ownerToken}}
 POST {{gateway}}/api/v1/orders/{{orderId}}/complete
 Authorization: Bearer {{ownerToken}}
 
-### 9. FAILURE: wrong price -> menu answers StockRejected -> order becomes CANCELLED
+### 9. FAILURE: correct price but more than the stock (Classic Burger has 100, step 4 took 2)
+### -> menu answers StockRejected -> order becomes CANCELLED
 # @name badOrder
 POST {{gateway}}/api/v1/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
 X-Correlation-Id: demo-failure-1
 
-{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 0.01, "quantity": 100 } ] }
+{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 5.00, "quantity": 100 } ] }
 
 ###
 @badId = {{badOrder.response.body.id}}
