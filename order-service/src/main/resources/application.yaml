@@ -2,6 +2,12 @@ spring:
   application:
     name: order-service
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
 # --- Security (зона Security lead): проверка JWT, ключ тот же, что у identity ---
 app:
   jwt:
