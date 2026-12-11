@@ -27,6 +27,11 @@ public class MenuItemService {
         return items.findByRestaurantIdOrderByIdAsc(restaurantId);
     }
 
+    @Transactional(readOnly = true)
+    public MenuItem get(Long itemId) {
+        return items.findById(itemId).orElseThrow(() -> new MenuItemNotFoundException(itemId));
+    }
+
     @Transactional
     public MenuItem add(Long restaurantId, CurrentUser user, MenuItemData data) {
         restaurantService.loadManaged(restaurantId, user);

@@ -59,9 +59,3 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:food-delivery}
-
-# --- Security (зона Security lead): проверка JWT, ключ тот же, что у identity ---
-app:
-  jwt:
-    secret: ${JWT_SECRET}
-    issuer: ${JWT_ISSUER:food-delivery}

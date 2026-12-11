@@ -21,6 +21,34 @@ spring:
               uri: ${MENU_SERVICE_URL:http://localhost:8083}
               predicates:
                 - Path=/api/v1/restaurants/**,/api/v1/menu-items/**
+            - id: identity-api-docs
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api-docs/identity
+              filters:
+                - SetPath=/v3/api-docs
+            - id: order-api-docs
+              uri: ${ORDER_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api-docs/order
+              filters:
+                - SetPath=/v3/api-docs
+            - id: menu-api-docs
+              uri: ${MENU_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api-docs/menu
+              filters:
+                - SetPath=/v3/api-docs
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: identity-service
+        url: /api-docs/identity
+      - name: order-service
+        url: /api-docs/order
+      - name: menu-service
+        url: /api-docs/menu
 
 management:
   endpoints:
