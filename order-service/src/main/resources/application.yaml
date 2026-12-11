@@ -66,3 +66,10 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:food-delivery}
+
+# --- Проверка заказа по данным menu-service ---
+app.menu:
+  base-url: ${MENU_SERVICE_URL:http://localhost:8083}
+  validation-enabled: true
+app.order:
+  min-amount: 5.00

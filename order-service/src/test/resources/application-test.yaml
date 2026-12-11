@@ -1,5 +1,7 @@
 # Профиль test. JWT-ключ случайный при каждом запуске (в репозитории секрета нет).
 app:
+  menu:
+    validation-enabled: false   # menu-service в тестах нет
   jwt:
     secret: ${random.value}${random.value}
     issuer: food-delivery-test

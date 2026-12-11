@@ -10,12 +10,14 @@ import com.fooddelivery.order.domain.Order;
 import com.fooddelivery.order.domain.OrderItem;
 import com.fooddelivery.order.domain.OrderStatus;
 import com.fooddelivery.order.persistence.OrderRepository;
+import com.fooddelivery.order.persistence.OrderSpecifications;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -29,6 +31,7 @@ public class OrderService {
 
     private final OrderRepository repository;
     private final ApplicationEventPublisher events;
+    private final OrderPolicy policy;
 
     // Бизнес-метрики: видны в /actuator/prometheus как orders_placed_total и т.д.
     // (не "orders.created": Prometheus срезает суффикс _created, он зарезервирован)
@@ -36,9 +39,17 @@ public class OrderService {
     private final Counter ordersCancelled;
     private final Counter ordersCompleted;
 
+    /** Конструктор без проверок меню (юнит-тесты). */
     public OrderService(OrderRepository repository, ApplicationEventPublisher events, MeterRegistry meterRegistry) {
+        this(repository, events, meterRegistry, OrderPolicy.NONE);
+    }
+
+    @Autowired
+    public OrderService(OrderRepository repository, ApplicationEventPublisher events, MeterRegistry meterRegistry,
+                        OrderPolicy policy) {
         this.repository = repository;
         this.events = events;
+        this.policy = policy;
         this.ordersCreated = meterRegistry.counter("orders.placed");
         this.ordersCancelled = meterRegistry.counter("orders.cancelled");
         this.ordersCompleted = meterRegistry.counter("orders.completed");
@@ -47,6 +58,7 @@ public class OrderService {
     /** Шаг 1 саги: заказ PENDING + событие OrderCreated для menu-service. */
     @Transactional
     public Order create(UUID customerId, CreateOrderCommand cmd) {
+        policy.validate(cmd.restaurantId(), cmd.items()); // меню + бизнес-правила; при сбое меню — 503
         List<OrderItem> items = cmd.items().stream()
                 .map(l -> new OrderItem(l.menuItemId(), l.name(), l.unitPrice(), l.quantity()))
                 .toList();
@@ -79,6 +91,18 @@ public class OrderService {
     @Transactional(readOnly = true)
     public Page<Order> restaurantOrders(UUID ownerId, Pageable pageable) {
         return repository.findByRestaurantOwnerId(ownerId, pageable);
+    }
+
+    /** Поиск с фильтрами: клиент видит только свои заказы, владелец — заказы своих ресторанов, ADMIN — все. */
+    @Transactional(readOnly = true)
+    public Page<Order> search(CurrentUser user, OrderSearchCriteria criteria, Pageable pageable) {
+        var spec = OrderSpecifications.matching(criteria);
+        if (!user.isAdmin()) {
+            spec = spec.and(user.hasRole(CurrentUser.RESTAURANT_OWNER)
+                    ? OrderSpecifications.forRestaurantOwner(user.id())
+                    : OrderSpecifications.forCustomer(user.id()));
+        }
+        return repository.findAll(spec, pageable);
     }
 
     /** Отменить может клиент (только свой заказ) или ADMIN. Компенсация: OrderCancelled → menu вернёт товар. */
