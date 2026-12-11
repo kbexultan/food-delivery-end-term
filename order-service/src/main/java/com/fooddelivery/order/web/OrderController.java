@@ -4,7 +4,12 @@ package com.fooddelivery.order.web;
 import com.fooddelivery.common.security.CurrentUser;
 import com.fooddelivery.common.web.PageResponse;
 import com.fooddelivery.order.application.CreateOrderCommand;
+import com.fooddelivery.order.application.OrderSearchCriteria;
 import com.fooddelivery.order.application.OrderService;
+import com.fooddelivery.order.domain.OrderStatus;
+import java.math.BigDecimal;
+import java.time.Instant;
+import org.springframework.format.annotation.DateTimeFormat;
 import com.fooddelivery.order.web.dto.CreateOrderRequest;
 import com.fooddelivery.order.web.dto.OrderResponse;
 import com.fooddelivery.order.web.dto.OrderSummaryResponse;
@@ -69,6 +74,23 @@ public class OrderController {
             @AuthenticationPrincipal Jwt jwt,
             @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return PageResponse.from(service.restaurantOrders(CurrentUser.from(jwt).id(), pageable),
+                OrderSummaryResponse::from);
+    }
+
+    /** Поиск: /api/v1/orders/search?status=CONFIRMED&restaurantId=1&from=2026-01-01T00:00:00Z&minTotal=10&page=0&size=10 */
+    @GetMapping("/search")
+    @PreAuthorize("hasAnyRole('CUSTOMER', 'RESTAURANT_OWNER', 'ADMIN')")
+    public PageResponse<OrderSummaryResponse> search(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) OrderStatus status,
+            @RequestParam(required = false) Long restaurantId,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
+            @RequestParam(required = false) BigDecimal minTotal,
+            @RequestParam(required = false) BigDecimal maxTotal,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        var criteria = new OrderSearchCriteria(status, restaurantId, from, to, minTotal, maxTotal);
+        return PageResponse.from(service.search(CurrentUser.from(jwt), criteria, pageable),
                 OrderSummaryResponse::from);
     }
 
