@@ -89,15 +89,3 @@ curl -s -X POST localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" -
 Надёжность: обработчики идемпотентны (повторная доставка ничего не ломает); ошибка обработки → 2 повтора → `*.DLT`
 (Dead Letter Topic); битый JSON не «вешает» консьюмер (`ErrorHandlingDeserializer`).
 
-## Документация
-
-* [docs/security.md](docs/security.md): как устроена безопасность, матрица «роль × эндпоинт», 401/403/404
-* [docs/adr/0001-jwt-hs256-vs-rs256.md](docs/adr/0001-jwt-hs256-vs-rs256.md): почему HS256
-* `.env.example`: все переменные окружения (секретов в репозитории нет)
-
-## Авторство
-
-| Кто | Что |
-|---|---|
-| Temirbek | PR #9 `feature/order-create`: первая версия order-service — `Order`, `OrderItem`, `OrderStatus` (переходы статусов), `OrderService`, `OrderController`, публикация `OrderCreated` после коммита и консьюмер `StockReserved/StockRejected`, миграция `V1__create_orders.sql`, `OrderTest`, Kafka-события и топики в common. Ревью и мерж PR #7 и #8. |
-| Bexultan | всё остальное: identity-service и вся безопасность (JWT, gateway, security во всех сервисах), common (ошибки, correlation id, test-jar), menu-service, gateway routes и Swagger, Docker/compose, доработка order-service (customer из JWT, проверки владельца, отмена/завершение, списки, DLT, метрики, интеграционные тесты), документация |
