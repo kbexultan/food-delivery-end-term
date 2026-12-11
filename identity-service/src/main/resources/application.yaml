@@ -4,6 +4,12 @@
 spring:
   application:
     name: identity-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
   profiles:
     default: dev   # если профиль не указан явно, запускаемся как dev
   datasource:
