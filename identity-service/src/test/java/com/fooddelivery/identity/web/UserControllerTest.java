@@ -1,3 +1,4 @@
+// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity.web;
 
 import com.fooddelivery.identity.application.UserNotFoundException;
@@ -6,10 +7,12 @@ import com.fooddelivery.identity.config.SecurityConfig;
 import com.fooddelivery.identity.domain.Email;
 import com.fooddelivery.identity.domain.Role;
 import com.fooddelivery.identity.domain.User;
+import com.fooddelivery.identity.persistence.UserSummary;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
@@ -18,8 +21,14 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -121,5 +130,34 @@ class UserControllerTest {
 
         mockMvc.perform(get("/api/v1/users/{id}", unknownId).with(asUser(UUID.randomUUID(), "ADMIN")))
                 .andExpect(status().isNotFound());
+    }
+
+    // ---------- ADMIN-поиск ----------
+
+    @Test
+    void search_asCustomer_returns403() throws Exception {
+        mockMvc.perform(get("/api/v1/users").with(asUser(userId, "CUSTOMER")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(userService);
+    }
+
+    @Test
+    void search_asAdmin_passesFiltersAndReturnsPage() throws Exception {
+        UserSummary summary = new UserSummary(userId, "customer@food.local", "Demo Customer", Role.CUSTOMER, true,
+                Instant.now());
+        when(userService.search(eq(Role.CUSTOMER), eq("food"), isNull(), any())).thenReturn(new PageImpl<>(List.of(summary)));
+
+        mockMvc.perform(get("/api/v1/users").param("role", "CUSTOMER").param("email", "food")
+                        .with(asUser(UUID.randomUUID(), "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].email").value("customer@food.local"))
+                .andExpect(jsonPath("$.content[0].passwordHash").doesNotExist())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void search_unknownRole_returns400() throws Exception {
+        mockMvc.perform(get("/api/v1/users").param("role", "KING").with(asUser(UUID.randomUUID(), "ADMIN")))
+                .andExpect(status().isBadRequest());
     }
 }
