@@ -1,6 +1,64 @@
+# Ответственный по плану: Zhiger (Kafka, БД, actuator), Bexultan (app.jwt). Написал: Bexultan.
+server:
+  port: 8083
+
 spring:
   application:
     name: menu-service
+  # Только из переменных окружения, без значений по умолчанию
+  datasource:
+    url: ${MENU_DB_URL}
+    username: ${MENU_DB_USERNAME}
+    password: ${MENU_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        spring.json.type.mapping: >-
+          StockReserved:com.fooddelivery.common.event.StockReserved,
+          StockRejected:com.fooddelivery.common.event.StockRejected
+    consumer:
+      group-id: menu-service
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: com.fooddelivery.common.event
+        spring.json.type.mapping: >-
+          OrderCreated:com.fooddelivery.common.event.OrderCreated,
+          OrderCancelled:com.fooddelivery.common.event.OrderCancelled
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  pattern:
+    level: "%5p [${spring.application.name},%X{correlationId:-}]"
+
+# --- Security (зона Security lead): проверка JWT, ключ тот же, что у identity ---
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    issuer: ${JWT_ISSUER:food-delivery}
 
 # --- Security (зона Security lead): проверка JWT, ключ тот же, что у identity ---
 app:
