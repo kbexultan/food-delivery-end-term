@@ -1,3 +1,4 @@
+# Ответственный по плану: Bexultan. Написал: Bexultan.
 # Профиль test: включается в тестах через @ActiveProfiles("test").
 # База данных подставляется Testcontainers (@ServiceConnection), поэтому здесь её нет.
 
@@ -8,7 +9,15 @@ app:
     secret: ${random.value}${random.value}
     issuer: food-delivery-test
 
+# Статистика Hibernate: в тесте считаем, сколько SQL-запросов сделал поиск (проверка "нет N+1")
+spring:
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: true
+
 logging:
   level:
     root: WARN
     com.fooddelivery: INFO
+    org.hibernate.engine.internal.StatisticalLoggingSessionEventListener: WARN

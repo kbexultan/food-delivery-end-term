@@ -1,4 +1,3 @@
-# Ответственный по плану: Zhiger (маршруты, Swagger), Bexultan (app.jwt, CORS). Написал: Bexultan.
 server:
   port: 8080
 
@@ -9,51 +8,19 @@ spring:
     gateway:
       server:
         webflux:
-          # Маршрутизация: путь запроса → сервис. Адреса сервисов только из переменных окружения
-          # (локально http://localhost:8081, в docker-compose http://identity-service:8081).
           routes:
             - id: identity-service
-              uri: ${IDENTITY_SERVICE_URL}
+              uri: ${IDENTITY_SERVICE_URL:http://localhost:8081}
               predicates:
                 - Path=/api/v1/auth/**,/api/v1/users/**
             - id: order-service
-              uri: ${ORDER_SERVICE_URL}
+              uri: ${ORDER_SERVICE_URL:http://localhost:8082}
               predicates:
                 - Path=/api/v1/orders/**
             - id: menu-service
-              uri: ${MENU_SERVICE_URL}
+              uri: ${MENU_SERVICE_URL:http://localhost:8083}
               predicates:
-                - Path=/api/v1/restaurants/**
-            # OpenAPI-документация сервисов для общего Swagger UI: /api-docs/identity → identity /v3/api-docs
-            - id: identity-api-docs
-              uri: ${IDENTITY_SERVICE_URL}
-              predicates:
-                - Path=/api-docs/identity
-              filters:
-                - SetPath=/v3/api-docs
-            - id: order-api-docs
-              uri: ${ORDER_SERVICE_URL}
-              predicates:
-                - Path=/api-docs/order
-              filters:
-                - SetPath=/v3/api-docs
-            - id: menu-api-docs
-              uri: ${MENU_SERVICE_URL}
-              predicates:
-                - Path=/api-docs/menu
-              filters:
-                - SetPath=/v3/api-docs
-
-# Swagger UI на gateway (http://localhost:8080/swagger-ui.html) с выпадающим списком сервисов
-springdoc:
-  swagger-ui:
-    urls:
-      - name: identity-service
-        url: /api-docs/identity
-      - name: order-service
-        url: /api-docs/order
-      - name: menu-service
-        url: /api-docs/menu
+                - Path=/api/v1/restaurants/**,/api/v1/menu-items/**
 
 management:
   endpoints:

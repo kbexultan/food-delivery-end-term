@@ -1,26 +1,27 @@
+// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity;
 
+import com.fooddelivery.common.test.PostgresTestBase;
 import com.fooddelivery.identity.application.AuthService;
+import com.fooddelivery.identity.application.UserService;
 import com.fooddelivery.identity.domain.Role;
 import com.fooddelivery.identity.domain.User;
 import com.fooddelivery.identity.persistence.UserRepository;
 import com.fooddelivery.identity.web.dto.AddressResponse;
 import com.fooddelivery.identity.web.dto.TokenResponse;
 import com.fooddelivery.identity.web.dto.UserResponse;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.client.TestRestTemplate;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.test.context.ActiveProfiles;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.Map;
 
@@ -28,24 +29,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * Поднимает весь сервис на случайном порту и настоящем PostgreSQL (в Docker через Testcontainers).
+ * Контейнер, профиль test и пропуск без Docker — в PostgresTestBase (common test-jar).
  * Flyway применяет миграции, Hibernate проверяет схему (ddl-auto=validate).
- * Если Docker не запущен, тесты пропускаются (disabledWithoutDocker), а не падают.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@ActiveProfiles("test")
-@Testcontainers(disabledWithoutDocker = true)
-class IdentityServiceApplicationTests {
-
-    // @ServiceConnection: Spring Boot сам берёт url/логин/пароль из контейнера
-    @Container
-    @ServiceConnection
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
+class IdentityServiceApplicationTests extends PostgresTestBase {
 
     @Autowired
     UserRepository userRepository;
 
     @Autowired
     AuthService authService;
+
+    @Autowired
+    UserService userService;
+
+    @Autowired
+    EntityManagerFactory entityManagerFactory;
 
     @Autowired
     TestRestTemplate rest; // настоящий HTTP-клиент, ходит на наш сервис
@@ -108,6 +108,8 @@ class IdentityServiceApplicationTests {
         ResponseEntity<String> response = rest.getForEntity("/api/v1/users/me", String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        // CorrelationIdFilter стоит раньше Spring Security → id есть даже в ответе 401
+        assertThat(response.getHeaders().getFirst("X-Correlation-Id")).isNotBlank();
     }
 
     // ---------- Адреса ----------
@@ -191,5 +193,58 @@ class IdentityServiceApplicationTests {
 
         long after = userRepository.findByEmail("version@food.local").orElseThrow().getVersion();
         assertThat(after).isGreaterThan(before);
+    }
+
+    // ---------- ADMIN-поиск ----------
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void adminSearchesUsersByRoleWithPagination() {
+        String adminToken = authService.login("admin@food.local", "Admin123!").accessToken();
+
+        ResponseEntity<Map> response = rest.exchange("/api/v1/users?role=RESTAURANT_OWNER&size=5&sort=email,asc",
+                HttpMethod.GET, withToken(adminToken, null), Map.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        java.util.List<Map<String, Object>> content = (java.util.List<Map<String, Object>>) response.getBody().get("content");
+        assertThat(content).isNotEmpty().allSatisfy(user -> assertThat(user.get("role")).isEqualTo("RESTAURANT_OWNER"));
+        assertThat(content.get(0)).doesNotContainKey("passwordHash");
+        assertThat(response.getBody().get("size")).isEqualTo(5);
+    }
+
+    @Test
+    void adminSearchWithUnknownSortFieldReturns400() {
+        String adminToken = authService.login("admin@food.local", "Admin123!").accessToken();
+
+        ResponseEntity<String> response = rest.exchange("/api/v1/users?sort=passwordHash", HttpMethod.GET,
+                withToken(adminToken, null), String.class);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void searchUsesTwoQueriesRegardlessOfAddresses_noNPlusOne() {
+        // У каждого из этих пользователей есть адреса — с N+1 на каждого был бы ещё один SELECT
+        for (int i = 0; i < 5; i++) {
+            String token = registerAndLogin("nplusone" + i + "@example.com");
+            rest.exchange("/api/v1/users/me/addresses", HttpMethod.POST, withToken(token, address("Home")),
+                    String.class);
+        }
+        Statistics stats = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        stats.clear();
+
+        var page = userService.search(null, "nplusone", null,
+                org.springframework.data.domain.PageRequest.of(0, 20));
+
+        assertThat(page.getContent()).hasSize(5);
+        assertThat(stats.getPrepareStatementCount()).isLessThanOrEqualTo(2); // SELECT страницы + SELECT count
+    }
+
+    @Test
+    void openApiDocsArePublicAndDescribeBearerAuth() {
+        ResponseEntity<String> docs = rest.getForEntity("/v3/api-docs", String.class);
+
+        assertThat(docs.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(docs.getBody()).contains("bearerAuth").contains("customer@food.local"); // схема и пример из DTO
     }
 }
