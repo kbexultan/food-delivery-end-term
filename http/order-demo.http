@@ -27,7 +27,7 @@ GET {{gateway}}/api/v1/restaurants
 Authorization: Bearer {{token}}
 
 ###
-GET {{gateway}}/api/v1/restaurants/1/menu-items
+GET {{gateway}}/api/v1/restaurants/1/menu
 Authorization: Bearer {{token}}
 
 ### 4. SUCCESS: create an order (price must equal the menu price)
