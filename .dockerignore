@@ -1,0 +1,6 @@
+# Не отправляем в docker build лишнее (и секреты)
+**/target/
+.git
+.idea
+*.iml
+.env

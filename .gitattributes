@@ -1,2 +1,5 @@
 /mvnw text eol=lf
 *.cmd text eol=crlf
+# Скрипты, которые выполняются внутри Linux-контейнеров, всегда с LF
+*.sh text eol=lf
+Dockerfile text eol=lf
