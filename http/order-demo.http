@@ -1,0 +1,97 @@
+### Demo scenario: login -> menu -> order -> status -> cancel
+### Works in IntelliJ HTTP client and VS Code REST Client. Start everything first (docker compose up).
+@gateway = http://localhost:8080
+
+### 1. Login as customer (demo user from identity seed)
+# @name login
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "customer@food.local", "password": "Customer123!" }
+
+###
+@token = {{login.response.body.accessToken}}
+
+### 2. Login as restaurant owner
+# @name ownerLogin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "owner@food.local", "password": "Owner123!" }
+
+###
+@ownerToken = {{ownerLogin.response.body.accessToken}}
+
+### 3. Restaurants and menu (pick real ids and prices from these responses)
+GET {{gateway}}/api/v1/restaurants
+Authorization: Bearer {{token}}
+
+###
+GET {{gateway}}/api/v1/restaurants/1/menu-items
+Authorization: Bearer {{token}}
+
+### 4. SUCCESS: create an order (price must equal the menu price)
+# @name createOrder
+POST {{gateway}}/api/v1/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+X-Correlation-Id: demo-success-1
+
+{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 5.00, "quantity": 2 } ] }
+
+###
+@orderId = {{createOrder.response.body.id}}
+
+### 5. Status: PENDING right after creation, CONFIRMED a moment later
+GET {{gateway}}/api/v1/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+### 6. My orders (paged)
+GET {{gateway}}/api/v1/orders/my?page=0&size=10&sort=createdAt,desc
+Authorization: Bearer {{token}}
+
+### 7. Owner sees incoming orders
+GET {{gateway}}/api/v1/orders/incoming
+Authorization: Bearer {{ownerToken}}
+
+### 8. Owner completes the confirmed order
+POST {{gateway}}/api/v1/orders/{{orderId}}/complete
+Authorization: Bearer {{ownerToken}}
+
+### 9. FAILURE: wrong price -> menu answers StockRejected -> order becomes CANCELLED
+# @name badOrder
+POST {{gateway}}/api/v1/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+X-Correlation-Id: demo-failure-1
+
+{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 0.01, "quantity": 100 } ] }
+
+###
+@badId = {{badOrder.response.body.id}}
+
+### 10. Status of the failed order: CANCELLED with cancelReason
+GET {{gateway}}/api/v1/orders/{{badId}}
+Authorization: Bearer {{token}}
+
+### 11. Compensation: cancel a confirmed order (menu returns the stock)
+POST {{gateway}}/api/v1/orders/{{orderId}}/cancel
+Authorization: Bearer {{token}}
+
+### 12. Negative checks
+# no token -> 401
+GET {{gateway}}/api/v1/orders/{{orderId}}
+
+###
+# owner creates an order -> 403
+POST {{gateway}}/api/v1/orders
+Authorization: Bearer {{ownerToken}}
+Content-Type: application/json
+
+{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "x", "unitPrice": 1.00, "quantity": 1 } ] }
+
+### Health and metrics (direct to order-service)
+GET http://localhost:8082/actuator/health/readiness
+
+###
+GET http://localhost:8082/actuator/prometheus
