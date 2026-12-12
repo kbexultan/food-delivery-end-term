@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Bexultan.
 package com.fooddelivery.order.web;
 
 import com.fooddelivery.common.test.TestUsers;
@@ -28,7 +27,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/** Web-слой + security: статусы 201/400/401/403/404 без БД и Kafka (OrderService — мок). */
 @WebMvcTest(OrderController.class)
 @Import(SecurityConfig.class)
 @ActiveProfiles("test")
@@ -75,7 +73,6 @@ class OrderControllerTest {
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.totalAmount").value(10.00));
 
-        // customerId взят из токена, а не из тела запроса
         verify(orderService).create(eq(customerId), any(CreateOrderCommand.class));
     }
 

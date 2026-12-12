@@ -1,13 +1,8 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.common.event;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * menu → order: товар зарезервирован, заказ можно подтверждать.
- * restaurantOwnerId — владелец ресторана: только он (или ADMIN) сможет завершить заказ.
- */
 public record StockReserved(
         UUID eventId,
         String eventType,

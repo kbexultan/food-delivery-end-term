@@ -1,11 +1,9 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.domain;
 
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Ресторан. Владелец (ownerId) — пользователь identity-service с ролью RESTAURANT_OWNER. */
 @Entity
 @Table(name = "restaurants")
 public class Restaurant {

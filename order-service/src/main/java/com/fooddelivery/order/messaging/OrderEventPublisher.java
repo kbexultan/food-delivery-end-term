@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.messaging;
 
 import com.fooddelivery.common.event.OrderEvent;
@@ -22,11 +21,9 @@ public class OrderEventPublisher {
         this.kafka = kafka;
     }
 
-    // AFTER_COMMIT: в Kafka уходит только то, что точно сохранилось в БД
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void publish(OrderEventToPublish e) {
         OrderEvent event = e.event();
-        // key = orderId: все события одного заказа в одной партиции → порядок сохраняется
         kafka.send(Topics.ORDER_EVENTS, event.orderId().toString(), event)
                 .whenComplete((r, ex) -> {
                     if (ex != null) {

@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.domain;
 
 import com.fooddelivery.common.web.NotFoundException;

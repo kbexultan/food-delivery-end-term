@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.gateway.security;
 
 import com.fooddelivery.common.security.JwtProperties;
@@ -33,13 +32,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Поднимаем gateway на случайном порту и "фальшивый сервис" (HttpServer из JDK) за ним.
- * Роут /api/v1/echo/** ведёт на фальшивый сервис. Проверяем, что:
- * - без токена / с плохим токеном gateway отвечает 401 и запрос до сервиса не доходит;
- * - с хорошим токеном запрос доходит, и заголовок Authorization передан как есть;
- * - открытые пути и CORS работают.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
 class GatewaySecurityTest {
@@ -68,7 +60,6 @@ class GatewaySecurityTest {
         }
     }
 
-    // Тестовый роут на фальшивый сервис (настоящие роуты описывает Жигер в application.yaml)
     @DynamicPropertySource
     static void routes(DynamicPropertyRegistry registry) {
         registry.add("spring.cloud.gateway.server.webflux.routes[0].id", () -> "echo");
@@ -104,7 +95,7 @@ class GatewaySecurityTest {
                 .returnResult(String.class).getResponseHeaders().getFirst("X-Correlation-Id");
 
         assertThat(returned).isNotBlank();
-        assertThat(receivedCorrelationId).isEqualTo(returned); // сервис получил тот же id
+        assertThat(receivedCorrelationId).isEqualTo(returned);
     }
 
     @Test
@@ -193,7 +184,6 @@ class GatewaySecurityTest {
 
     @Test
     void authEndpoints_arePublic() {
-        // Роута на identity в тесте нет, поэтому ждём 404, но главное — не 401
         client.post().uri("/api/v1/auth/login")
                 .exchange()
                 .expectStatus().value(status -> assertThat(status).isNotIn(401, 403));

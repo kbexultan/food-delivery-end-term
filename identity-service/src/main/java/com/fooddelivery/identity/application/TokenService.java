@@ -11,9 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 
-/**
- * Создаёт подписанный JWT access-токен для пользователя.
- */
 @Service
 public class TokenService {
 
@@ -30,15 +27,14 @@ public class TokenService {
         Instant expiresAt = now.plus(jwtProperties.accessTokenTtl());
 
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .issuer(jwtProperties.issuer())         // iss
-                .issuedAt(now)                          // iat
-                .expiresAt(expiresAt)                   // exp
-                .subject(user.getId().toString())       // sub = id пользователя
-                .claim("role", user.getRole().name())   // роль, из неё другие сервисы сделают ROLE_<role>
+                .issuer(jwtProperties.issuer())
+                .issuedAt(now)
+                .expiresAt(expiresAt)
+                .subject(user.getId().toString())
+                .claim("role", user.getRole().name())
                 .claim("email", user.getEmail())
                 .build();
 
-        // Явно говорим: подписать HS256 (общим секретным ключом)
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

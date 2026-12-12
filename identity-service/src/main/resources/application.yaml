@@ -1,25 +1,22 @@
-# Ответственный по плану: Bexultan. Написал: Bexultan.
-# Общие настройки для всех профилей.
-# Всё, что отличается между окружениями (и все секреты), берётся из переменных окружения.
 spring:
   application:
     name: identity-service
   profiles:
-    default: dev   # если профиль не указан явно, запускаемся как dev
+    default: dev
   datasource:
     url: ${IDENTITY_DB_URL}
     username: ${IDENTITY_DB_USERNAME}
     password: ${IDENTITY_DB_PASSWORD}
   jpa:
-    open-in-view: false      # не держим соединение с БД открытым до конца HTTP-запроса
+    open-in-view: false
     hibernate:
-      ddl-auto: validate     # схему создаёт только Flyway; Hibernate лишь проверяет, что она совпадает с сущностями
+      ddl-auto: validate
   flyway:
     locations: classpath:db/migration
   data:
     web:
       pageable:
-        max-page-size: 100   # ?size=100000 не положит базу
+        max-page-size: 100
 
 management:
   endpoints:
@@ -30,12 +27,10 @@ management:
 server:
   port: 8081
 
-# Формат логов: в каждой строке имя сервиса и correlation id (кладёт CorrelationIdFilter из common)
 logging:
   pattern:
     level: "%5p [${spring.application.name},%X{correlationId:-}]"
 
-# JwtProperties (common): ключ только из переменной окружения, без значения по умолчанию
 app:
   jwt:
     secret: ${JWT_SECRET}

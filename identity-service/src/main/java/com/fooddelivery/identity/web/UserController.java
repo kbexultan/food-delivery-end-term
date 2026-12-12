@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity.web;
 
 import com.fooddelivery.common.security.CurrentUser;
@@ -25,9 +24,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.UUID;
 
-/**
- * Все эндпоинты здесь требуют токен (см. SecurityConfig: anyRequest().authenticated()).
- */
 @RestController
 @RequestMapping("/api/v1/users")
 public class UserController {
@@ -40,8 +36,6 @@ public class UserController {
         this.userMapper = userMapper;
     }
 
-    // @AuthenticationPrincipal Jwt — уже проверенный токен текущего запроса.
-    // id берём ТОЛЬКО из токена, а не из URL: так пользователь не может прочитать чужой профиль.
     @GetMapping("/me")
     public UserResponse getMe(@AuthenticationPrincipal Jwt jwt) {
         UUID currentUserId = CurrentUser.from(jwt).id();
@@ -54,11 +48,6 @@ public class UserController {
         return userMapper.toResponse(userService.updateProfile(currentUserId, request.fullName(), request.phone()));
     }
 
-    /**
-     * Поиск пользователей (только ADMIN). Все фильтры необязательные:
-     * /api/v1/users?role=CUSTOMER&email=food&enabled=true&page=0&size=20&sort=email,asc
-     * Неверная роль (?role=KING) → 400 (Spring не смог преобразовать строку в enum Role).
-     */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
     public PageResponse<UserSummary> search(
@@ -69,7 +58,6 @@ public class UserController {
         return PageResponse.from(userService.search(role, email, enabled, pageable), summary -> summary);
     }
 
-    // Только ADMIN. Другой роли → 403 (через SecurityErrorHandler)
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public UserResponse getById(@PathVariable UUID id) {

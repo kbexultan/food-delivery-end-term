@@ -1,9 +1,5 @@
 package com.fooddelivery.common.security;
 
-/**
- * Пути, открытые без токена в КАЖДОМ сервисе (health-check, метрики, Swagger).
- * Используется в SecurityConfig сервисов: .requestMatchers(SecurityPaths.PUBLIC).permitAll()
- */
 public final class SecurityPaths {
 
     public static final String[] PUBLIC = {
@@ -12,7 +8,7 @@ public final class SecurityPaths {
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/swagger-ui.html",
-            "/error" // страница ошибки Spring: без этого 404/500 превращались бы в 401
+            "/error"
     };
 
     private SecurityPaths() {

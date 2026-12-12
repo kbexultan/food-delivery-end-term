@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.domain;
 
 import jakarta.persistence.*;
@@ -7,11 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Резерв склада под один заказ. id = orderId, поэтому повторная доставка того же
- * OrderCreated находит существующую запись и ничего не делает (идемпотентность).
- * Строки резерва нужны, чтобы при отмене заказа вернуть на склад ровно столько, сколько списали.
- */
 @Entity
 @Table(name = "stock_reservations")
 public class StockReservation {

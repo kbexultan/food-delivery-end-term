@@ -1,8 +1,4 @@
 #!/bin/sh
-# Ответственный по плану: Zhiger. Написал: Bexultan.
-# Выполняется ОДИН раз при первом старте пустого тома Postgres.
-# Database per service: у каждого сервиса своя база и свой пользователь, сервисы не видят чужие таблицы.
-# Логины и пароли приходят из переменных окружения (docker-compose.yml берёт их из .env).
 set -e
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" <<-EOSQL

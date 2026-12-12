@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.common.test;
 
 import com.fooddelivery.common.security.JwtProperties;
@@ -13,11 +12,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Настоящий подписанный JWT для интеграционных тестов order/menu (там нет identity, чтобы залогиниться).
- * Подписываем тем же ключом из JwtProperties, что проверяет сервис → токен проходит JwtDecoder,
- * как будто его выдал identity-service.
- */
 public final class TestTokens {
 
     private TestTokens() {

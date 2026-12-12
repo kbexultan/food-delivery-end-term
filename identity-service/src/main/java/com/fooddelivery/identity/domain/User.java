@@ -19,18 +19,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Агрегат "Пользователь". Адреса (Address) живут только внутри пользователя:
- * добавлять/менять/удалять их можно только через методы User, а не напрямую.
- *
- * Правила адресов (проверяет сам агрегат):
- * - максимум 5 адресов;
- * - если адреса есть, ровно один из них default:
- *   первый добавленный становится default; makeDefault переносит флаг;
- *   при удалении default-адреса default становится самый ранний из оставшихся.
- */
 @Entity
-@Table(name = "users") // "user" — зарезервированное слово в PostgreSQL
+@Table(name = "users")
 public class User {
 
     public static final int MAX_ADDRESSES = 5;
@@ -60,8 +50,6 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    // Оптимистическая блокировка: если два запроса меняют одного пользователя одновременно,
-    // второй получит ошибку, а не молча перезапишет данные первого.
     @Version
     private Long version;
 
@@ -69,7 +57,6 @@ public class User {
     @OrderBy("createdAt ASC")
     private List<Address> addresses = new ArrayList<>();
 
-    // Нужен JPA (Hibernate создаёт объект через пустой конструктор). Снаружи не используем.
     protected User() {
     }
 
@@ -83,7 +70,6 @@ public class User {
         this.createdAt = Instant.now();
     }
 
-    // Пользователь меняет только имя и телефон. Email и роль так не меняются.
     public void updateProfile(String fullName, String phone) {
         if (fullName == null || fullName.isBlank()) {
             throw new IllegalArgumentException("Full name must not be empty");
@@ -92,15 +78,13 @@ public class User {
         this.phone = phone;
     }
 
-    // ---------- Адреса ----------
-
     public Address addAddress(String label, String city, String street, String building, String apartment) {
         if (addresses.size() >= MAX_ADDRESSES) {
             throw new AddressLimitExceededException(MAX_ADDRESSES);
         }
         Address address = new Address(this, label, city, street, building, apartment);
         if (addresses.isEmpty()) {
-            address.markDefault(); // первый адрес автоматически default
+            address.markDefault();
         }
         addresses.add(address);
         return address;
@@ -114,7 +98,7 @@ public class User {
     }
 
     public Address makeDefault(UUID addressId) {
-        Address newDefault = findAddress(addressId); // сначала ищем: чужой id → исключение, ничего не меняем
+        Address newDefault = findAddress(addressId);
         for (Address address : addresses) {
             address.unmarkDefault();
         }
@@ -124,13 +108,12 @@ public class User {
 
     public void removeAddress(UUID addressId) {
         Address removed = findAddress(addressId);
-        addresses.remove(removed); // orphanRemoval = true → Hibernate удалит строку из БД
+        addresses.remove(removed);
         if (removed.isDefault() && !addresses.isEmpty()) {
-            addresses.get(0).markDefault(); // список отсортирован по createdAt → это самый ранний адрес
+            addresses.get(0).markDefault();
         }
     }
 
-    // Ищем только среди СВОИХ адресов. Так правило владения выполняется автоматически.
     public Address findAddress(UUID addressId) {
         for (Address address : addresses) {
             if (addressId.equals(address.getId())) {
@@ -176,7 +159,6 @@ public class User {
         return version;
     }
 
-    // Снаружи список только для чтения — менять адреса можно только через методы агрегата
     public List<Address> getAddresses() {
         return Collections.unmodifiableList(addresses);
     }

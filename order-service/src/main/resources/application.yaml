@@ -1,11 +1,9 @@
-# Ответственный по плану: Temirbek (Kafka, БД, actuator), Bexultan (app.jwt). Написал: Bexultan, правки Temirbek (PR #9).
 server:
   port: 8082
 
 spring:
   application:
     name: order-service
-  # Только из переменных окружения, без значений по умолчанию (секреты не храним в репозитории)
   datasource:
     url: ${ORDER_DB_URL}
     username: ${ORDER_DB_USERNAME}
@@ -19,7 +17,7 @@ spring:
   data:
     web:
       pageable:
-        max-page-size: 100   # ?size=100000 не положит базу
+        max-page-size: 100
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     producer:
@@ -27,7 +25,6 @@ spring:
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
       acks: all
       properties:
-        # В заголовок __TypeId__ пишем короткое имя, а не имя Java-класса
         spring.json.type.mapping: >-
           OrderCreated:com.fooddelivery.common.event.OrderCreated,
           OrderCancelled:com.fooddelivery.common.event.OrderCancelled
@@ -35,8 +32,6 @@ spring:
       group-id: order-service
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      # ErrorHandlingDeserializer: битый JSON не роняет консьюмер в бесконечный цикл,
-      # а превращается в ошибку, которую DefaultErrorHandler отправит в DLT
       value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
@@ -45,7 +40,6 @@ spring:
           StockReserved:com.fooddelivery.common.event.StockReserved,
           StockRejected:com.fooddelivery.common.event.StockRejected
 
-# Actuator: health (для docker healthcheck) и prometheus (метрики) — публичные, см. SecurityPaths
 management:
   endpoints:
     web:
@@ -56,18 +50,15 @@ management:
       probes:
         enabled: true
 
-# Формат логов: имя сервиса и correlation id в каждой строке
 logging:
   pattern:
     level: "%5p [${spring.application.name},%X{correlationId:-}]"
 
-# --- Security (зона Security lead): проверка JWT, ключ тот же, что у identity ---
 app:
   jwt:
     secret: ${JWT_SECRET}
     issuer: ${JWT_ISSUER:food-delivery}
 
-# --- Проверка заказа по данным menu-service ---
 app.menu:
   base-url: ${MENU_SERVICE_URL:http://localhost:8083}
   validation-enabled: true

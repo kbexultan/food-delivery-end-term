@@ -38,7 +38,7 @@ class AddressServiceTest {
 
         assertThat(user.getAddresses()).containsExactly(address);
         assertThat(address.isDefault()).isTrue();
-        verify(userRepository).flush(); // чтобы получить id для Location
+        verify(userRepository).flush();
     }
 
     @Test

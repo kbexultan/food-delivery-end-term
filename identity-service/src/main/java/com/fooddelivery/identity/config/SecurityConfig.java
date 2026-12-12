@@ -15,35 +15,30 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@EnableMethodSecurity                  // включает @PreAuthorize на методах
-@Import(CommonSecurityConfig.class)    // JwtDecoder, JwtProperties и SecurityErrorHandler из common
+@EnableMethodSecurity
+@Import(CommonSecurityConfig.class)
 public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorHandler securityErrorHandler)
             throws Exception {
         http
-                // REST API без cookie-сессий: CSRF-атака невозможна, поэтому CSRF выключаем
                 .csrf(csrf -> csrf.disable())
-                // Не создаём HTTP-сессию: каждый запрос сам несёт токен
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(SecurityPaths.PUBLIC).permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .anyRequest().authenticated())
-                // Resource server: берёт "Authorization: Bearer <token>", проверяет его JwtDecoder'ом,
-                // а JwtRoleConverter превращает claim role в ROLE_<role>
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(JwtRoleConverter.create()))
-                        .authenticationEntryPoint(securityErrorHandler)  // токен испорчен/истёк → 401
+                        .authenticationEntryPoint(securityErrorHandler)
                         .accessDeniedHandler(securityErrorHandler))
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(securityErrorHandler)  // токена нет совсем → 401
-                        .accessDeniedHandler(securityErrorHandler));     // роли не хватает → 403
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler));
         return http.build();
     }
 
-    // BCrypt: медленный хеш с солью; одинаковые пароли дают разные хеши
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

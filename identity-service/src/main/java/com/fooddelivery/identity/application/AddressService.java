@@ -9,10 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Адреса текущего пользователя. Сервис только загружает агрегат User и вызывает его методы;
- * сами правила (лимит 5, ровно один default, поиск только среди своих) живут в User.
- */
 @Service
 public class AddressService {
 
@@ -26,8 +22,6 @@ public class AddressService {
     public List<Address> getAddresses(UUID userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));
-        // addresses — LAZY-коллекция. List.copyOf загружает её здесь, внутри транзакции,
-        // иначе в контроллере (после закрытия транзакции) была бы LazyInitializationException
         return List.copyOf(user.getAddresses());
     }
 
@@ -36,8 +30,6 @@ public class AddressService {
                               String building, String apartment) {
         User user = loadUserForUpdate(userId);
         Address address = user.addAddress(label, city, street, building, apartment);
-        // id нового адреса Hibernate генерирует при flush (INSERT). Он нужен сразу для заголовка Location,
-        // поэтому отправляем изменения в БД сейчас, не дожидаясь коммита.
         userRepository.flush();
         return address;
     }
@@ -58,8 +50,6 @@ public class AddressService {
         loadUserForUpdate(userId).removeAddress(addressId);
     }
 
-    // save() нигде не нужен: User загружен в транзакции, Hibernate сам сохранит изменения при коммите.
-    // findForUpdateById увеличит version пользователя → защита от параллельных изменений (см. UserRepository)
     private User loadUserForUpdate(UUID userId) {
         return userRepository.findForUpdateById(userId)
                 .orElseThrow(() -> new UserNotFoundException(userId));

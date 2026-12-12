@@ -8,9 +8,6 @@ import com.fooddelivery.identity.web.dto.TokenResponse;
 import com.fooddelivery.identity.web.dto.UserResponse;
 import org.springframework.stereotype.Component;
 
-/**
- * Ручной маппер: сущность → DTO. Благодаря нему сущности не уходят наружу в JSON.
- */
 @Component
 public class UserMapper {
 

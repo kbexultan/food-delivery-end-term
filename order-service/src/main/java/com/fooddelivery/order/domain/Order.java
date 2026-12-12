@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.domain;
 
 import jakarta.persistence.*;
@@ -15,14 +14,12 @@ public class Order {
     @Id
     private UUID id;
 
-    // id пользователя из identity-service (claim sub в JWT), а не из тела запроса
     @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
     @Column(name = "restaurant_id", nullable = false)
     private Long restaurantId;
 
-    // Владелец ресторана. Приходит из menu-service в StockReserved; до подтверждения — null
     @Column(name = "restaurant_owner_id")
     private UUID restaurantOwnerId;
 
@@ -72,7 +69,6 @@ public class Order {
         items.add(item);
     }
 
-    /** Сага: menu зарезервировал товар. Запоминаем владельца ресторана — он потом завершает заказ. */
     public void confirm(UUID restaurantOwnerId) {
         transitionTo(OrderStatus.CONFIRMED);
         this.restaurantOwnerId = restaurantOwnerId;

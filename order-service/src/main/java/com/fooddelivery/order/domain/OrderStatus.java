@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9).
 package com.fooddelivery.order.domain;
 
 import java.util.EnumSet;

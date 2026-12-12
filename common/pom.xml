@@ -30,40 +30,33 @@
 			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
 			<optional>true</optional>
 		</dependency>
-		<!-- ObjectMapper: пишем ProblemDetail в ответ 401/403 -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-json</artifactId>
 			<optional>true</optional>
 		</dependency>
-		<!-- HttpServletRequest/Response для AuthenticationEntryPoint. Сам сервлет-контейнер даёт Tomcat в сервисе -->
 		<dependency>
 			<groupId>jakarta.servlet</groupId>
 			<artifactId>jakarta.servlet-api</artifactId>
 			<scope>provided</scope>
 		</dependency>
 
-		<!-- Web (пакет com.fooddelivery.common.web): BaseExceptionHandler, CorrelationIdFilter.
-		     optional — по той же причине: gateway (WebFlux) не должен получить Spring MVC. -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
 			<optional>true</optional>
 		</dependency>
-		<!-- DataIntegrityViolationException, OptimisticLockingFailureException -->
 		<dependency>
 			<groupId>org.springframework</groupId>
 			<artifactId>spring-tx</artifactId>
 			<optional>true</optional>
 		</dependency>
-		<!-- Page (PageResponse), PropertyReferenceException (неверный ?sort=) -->
 		<dependency>
 			<groupId>org.springframework.data</groupId>
 			<artifactId>spring-data-commons</artifactId>
 			<optional>true</optional>
 		</dependency>
 
-		<!-- Тесты + общие тестовые хелперы (уходят в test-jar, см. build ниже) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-test</artifactId>
@@ -98,9 +91,6 @@
 
 	<build>
 		<plugins>
-			<!-- Кроме обычного jar собираем common-*-tests.jar с классами из src/test/java
-			     (PostgresTestBase, PostgresKafkaTestBase, TestUsers). Сервисы подключают его так:
-			     <type>test-jar</type><scope>test</scope> -->
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-jar-plugin</artifactId>

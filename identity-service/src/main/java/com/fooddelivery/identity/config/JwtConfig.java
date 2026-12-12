@@ -8,15 +8,9 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
-/**
- * Бины для ВЫДАЧИ токенов. Выдаёт токены только identity-service,
- * остальные сервисы их только проверяют (JwtDecoder в CommonSecurityConfig).
- * Бин JwtProperties создаёт CommonSecurityConfig (@EnableConfigurationProperties).
- */
 @Configuration
 public class JwtConfig {
 
-    // Подписывает токен общим секретным ключом (HMAC). Алгоритм HS256 указываем в заголовке в TokenService.
     @Bean
     public JwtEncoder jwtEncoder(JwtProperties jwtProperties) {
         return new NimbusJwtEncoder(new ImmutableSecret<SecurityContext>(jwtProperties.secretKey()));

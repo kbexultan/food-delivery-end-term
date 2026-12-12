@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.messaging;
 
 import com.fooddelivery.common.event.StockRejected;
@@ -13,10 +12,6 @@ import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/**
- * Ответы menu-service. Если обработка падает (например, заказа нет), DefaultErrorHandler
- * из KafkaTopicsConfig делает 2 повтора и кладёт сообщение в stock-events.DLT.
- */
 @Component
 @KafkaListener(topics = Topics.STOCK_EVENTS)
 public class StockEventsConsumer {

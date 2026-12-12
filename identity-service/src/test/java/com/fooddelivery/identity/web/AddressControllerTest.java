@@ -60,7 +60,6 @@ class AddressControllerTest {
                 .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
     }
 
-    // Address создаётся только через User.addAddress — так и делаем в тесте
     private Address sampleAddress() {
         User user = new User(new Email("customer@food.local"), "hash", "Customer", null, Role.CUSTOMER);
         Address address = user.addAddress("Home", "Astana", "Kabanbay Batyr", "53", "10");

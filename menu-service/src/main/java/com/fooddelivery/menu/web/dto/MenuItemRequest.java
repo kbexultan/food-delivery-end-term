@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;

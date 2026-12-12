@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.application;
 
 import com.fooddelivery.common.event.OrderCancelled;
@@ -26,11 +25,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Участник саги со стороны menu.
- * OrderCreated  → проверить и списать товар → StockReserved или StockRejected.
- * OrderCancelled → вернуть списанный товар на склад (компенсация).
- */
 @Service
 public class StockService {
 
@@ -51,7 +45,6 @@ public class StockService {
 
     @Transactional
     public void reserve(OrderCreated order) {
-        // Идемпотентность: это сообщение уже обрабатывали (Kafka может доставить повторно)
         if (reservations.existsById(order.orderId())) {
             log.info("Order {} already processed, skipping", order.orderId());
             return;
@@ -63,17 +56,14 @@ public class StockService {
             return;
         }
 
-        // Все позиции одним запросом (WHERE id IN ...), без N+1
         Map<Long, MenuItem> byId = menuItems.findAllById(
                         order.items().stream().map(OrderItemPayload::menuItemId).toList())
                 .stream().collect(Collectors.toMap(MenuItem::getId, Function.identity()));
 
-        // Одно блюдо может прийти несколькими строками (50 + 50): проверяем остаток по сумме
         Map<Long, Integer> totalQty = order.items().stream()
                 .collect(Collectors.groupingBy(OrderItemPayload::menuItemId,
                         Collectors.summingInt(OrderItemPayload::quantity)));
 
-        // Сначала проверяем ВСЕ позиции, потом списываем: всё или ничего
         for (OrderItemPayload line : order.items()) {
             MenuItem item = byId.get(line.menuItemId());
             if (item == null || !item.getRestaurantId().equals(order.restaurantId())) {
@@ -104,7 +94,7 @@ public class StockService {
         Optional<StockReservation> found = reservations.findById(cancelled.orderId());
         if (found.isEmpty() || found.get().getStatus() != ReservationStatus.RESERVED) {
             log.info("Nothing to release for order {}", cancelled.orderId());
-            return; // не резервировали или уже вернули (повторная доставка)
+            return;
         }
         StockReservation reservation = found.get();
         for (ReservedItem line : reservation.getItems()) {

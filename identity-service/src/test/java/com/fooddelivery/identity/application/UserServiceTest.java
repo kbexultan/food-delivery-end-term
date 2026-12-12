@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity.application;
 
 import com.fooddelivery.identity.domain.Email;

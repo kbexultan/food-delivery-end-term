@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.web;
 
 import com.fooddelivery.common.security.CurrentUser;
@@ -25,10 +24,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Роли проверяет @PreAuthorize (нет роли → 403).
- * "Свой/чужой заказ" проверяет OrderService (чужой → 404).
- */
 @RestController
 @RequestMapping("/api/v1/orders")
 public class OrderController {
@@ -57,7 +52,6 @@ public class OrderController {
         return OrderResponse.from(service.get(id, CurrentUser.from(jwt)));
     }
 
-    /** Мои заказы (клиент). Пример: /api/v1/orders/my?page=0&size=10&sort=createdAt,desc */
     @GetMapping("/my")
     @PreAuthorize("hasRole('CUSTOMER')")
     public PageResponse<OrderSummaryResponse> myOrders(
@@ -67,7 +61,6 @@ public class OrderController {
                 OrderSummaryResponse::from);
     }
 
-    /** Заказы в мои рестораны (владелец). */
     @GetMapping("/incoming")
     @PreAuthorize("hasRole('RESTAURANT_OWNER')")
     public PageResponse<OrderSummaryResponse> incomingOrders(
@@ -77,7 +70,6 @@ public class OrderController {
                 OrderSummaryResponse::from);
     }
 
-    /** Поиск: /api/v1/orders/search?status=CONFIRMED&restaurantId=1&from=2026-01-01T00:00:00Z&minTotal=10&page=0&size=10 */
     @GetMapping("/search")
     @PreAuthorize("hasAnyRole('CUSTOMER', 'RESTAURANT_OWNER', 'ADMIN')")
     public PageResponse<OrderSummaryResponse> search(

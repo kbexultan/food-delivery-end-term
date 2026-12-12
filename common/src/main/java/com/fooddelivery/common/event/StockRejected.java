@@ -1,10 +1,8 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.common.event;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/** menu → order: зарезервировать нельзя (нет товара, неверная цена, чужой ресторан) → заказ отменяется. */
 public record StockRejected(
         UUID eventId,
         String eventType,

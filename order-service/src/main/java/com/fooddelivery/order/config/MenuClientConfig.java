@@ -19,10 +19,6 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.support.RestClientAdapter;
 import org.springframework.web.service.invoker.HttpServiceProxyFactory;
 
-/**
- * HTTP-клиент к menu-service: connect timeout 1 с, read timeout 2 с, JWT пользователя пробрасывается дальше.
- * app.menu.validation-enabled=false отключает проверки (интеграционные тесты без menu-service).
- */
 @Configuration(proxyBeanMethods = false)
 public class MenuClientConfig {
 

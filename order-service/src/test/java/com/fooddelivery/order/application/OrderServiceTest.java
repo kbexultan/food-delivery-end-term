@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Bexultan.
 package com.fooddelivery.order.application;
 
 import com.fooddelivery.common.event.OrderCancelled;
@@ -23,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/** Чистый unit-тест: репозиторий и публикатор событий — моки, без Spring и БД. */
 class OrderServiceTest {
 
     private final UUID customerId = UUID.randomUUID();
@@ -129,7 +127,7 @@ class OrderServiceTest {
         Order order = existingOrder();
 
         service.onStockReserved(order.getId(), ownerId);
-        service.onStockReserved(order.getId(), UUID.randomUUID()); // повторная доставка
+        service.onStockReserved(order.getId(), UUID.randomUUID());
 
         assertThat(order.getStatus()).isEqualTo(OrderStatus.CONFIRMED);
         assertThat(order.getRestaurantOwnerId()).isEqualTo(ownerId);

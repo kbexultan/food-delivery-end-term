@@ -16,9 +16,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 
-/**
- * Открытые эндпоинты (без токена): регистрация и логин.
- */
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
@@ -31,7 +28,6 @@ public class AuthController {
         this.userMapper = userMapper;
     }
 
-    // 201 Created + заголовок Location с адресом нового пользователя
     @PostMapping("/register")
     public ResponseEntity<UserResponse> register(@Valid @RequestBody RegisterRequest request) {
         User user = authService.register(

@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity.web;
 
 import com.fooddelivery.identity.application.UserNotFoundException;
@@ -51,10 +50,6 @@ class UserControllerTest {
 
     private final UUID userId = UUID.randomUUID();
 
-    /**
-     * jwt() подставляет "готовый" проверенный токен, минуя JwtDecoder.
-     * Наш JwtRoleConverter при этом не вызывается, поэтому authority ROLE_x задаём явно.
-     */
     private JwtRequestPostProcessor asUser(UUID id, String role) {
         return jwt()
                 .jwt(token -> token.subject(id.toString()).claim("role", role).claim("email", "user@food.local"))
@@ -79,7 +74,6 @@ class UserControllerTest {
 
     @Test
     void getMe_withGarbageToken_returns401() throws Exception {
-        // Здесь работает настоящий JwtDecoder из CommonSecurityConfig: подпись не сходится → 401
         mockMvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer not-a-real-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401));
@@ -131,8 +125,6 @@ class UserControllerTest {
         mockMvc.perform(get("/api/v1/users/{id}", unknownId).with(asUser(UUID.randomUUID(), "ADMIN")))
                 .andExpect(status().isNotFound());
     }
-
-    // ---------- ADMIN-поиск ----------
 
     @Test
     void search_asCustomer_returns403() throws Exception {
