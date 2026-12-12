@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Bexultan.
 package com.fooddelivery.order;
 
 import com.fooddelivery.common.event.OrderCreated;
@@ -36,12 +35,8 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/**
- * Весь сервис на настоящих PostgreSQL и Kafka (Testcontainers).
- * menu-service здесь нет — его ответ (StockReserved) отправляем в Kafka сами.
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureObservability(tracing = false) // в тестах Spring Boot по умолчанию выключает /actuator/prometheus
+@AutoConfigureObservability(tracing = false)
 class OrderFlowIntegrationTest extends PostgresKafkaTestBase {
 
     @Autowired
@@ -76,13 +71,11 @@ class OrderFlowIntegrationTest extends PostgresKafkaTestBase {
                 {"restaurantId": 1, "items": [{"menuItemId": 1, "name": "Burger", "unitPrice": 5.00, "quantity": 2}]}
                 """;
 
-        // 1. Клиент создаёт заказ → PENDING
         Map<String, Object> created = call(HttpMethod.POST, "/api/v1/orders", body,
                 auth(customerId, CurrentUser.CUSTOMER), HttpStatus.CREATED);
         String orderId = (String) created.get("id");
         assertThat(created.get("status")).isEqualTo("PENDING");
 
-        // 2. В Kafka ушло OrderCreated с клиентом из JWT
         try (Consumer<String, String> consumer = stringConsumer("test-order-events")) {
             consumer.subscribe(java.util.List.of(Topics.ORDER_EVENTS));
             ConsumerRecord<String, String> record = KafkaTestUtils.getSingleRecord(consumer, Topics.ORDER_EVENTS,
@@ -91,21 +84,18 @@ class OrderFlowIntegrationTest extends PostgresKafkaTestBase {
             assertThat(record.value()).contains(customerId.toString()).contains(OrderCreated.TYPE);
         }
 
-        // 3. "menu-service" отвечает StockReserved → заказ CONFIRMED
         kafkaTemplate.send(Topics.STOCK_EVENTS, orderId,
                 StockReserved.of(UUID.fromString(orderId), "test-correlation", ownerId));
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->
                 assertThat(call(HttpMethod.GET, "/api/v1/orders/" + orderId, null,
                         auth(customerId, CurrentUser.CUSTOMER), HttpStatus.OK).get("status")).isEqualTo("CONFIRMED"));
 
-        // 4. Чужой владелец не видит заказ (404), свой — завершает
         call(HttpMethod.POST, "/api/v1/orders/" + orderId + "/complete", null,
                 auth(UUID.randomUUID(), CurrentUser.RESTAURANT_OWNER), HttpStatus.NOT_FOUND);
         Map<String, Object> completed = call(HttpMethod.POST, "/api/v1/orders/" + orderId + "/complete", null,
                 auth(ownerId, CurrentUser.RESTAURANT_OWNER), HttpStatus.OK);
         assertThat(completed.get("status")).isEqualTo("COMPLETED");
 
-        // 5. Завершённый заказ отменить нельзя → 409
         call(HttpMethod.POST, "/api/v1/orders/" + orderId + "/cancel", null,
                 auth(customerId, CurrentUser.CUSTOMER), HttpStatus.CONFLICT);
     }

@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;

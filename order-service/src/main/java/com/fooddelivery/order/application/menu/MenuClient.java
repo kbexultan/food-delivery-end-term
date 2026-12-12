@@ -12,11 +12,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.HttpClientErrorException;
 
-/**
- * Вызовы menu-service под защитой circuit breaker.
- * Сбой (таймаут, 5xx, breaker открыт) → fallback: последние удачные данные из кэша,
- * если их нет — MenuUnavailableException (503). 404 от menu — это ответ, а не сбой: Optional.empty().
- */
 public class MenuClient {
 
     private static final Logger log = LoggerFactory.getLogger(MenuClient.class);

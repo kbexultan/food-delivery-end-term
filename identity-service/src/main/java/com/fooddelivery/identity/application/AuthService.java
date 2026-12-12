@@ -8,9 +8,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Регистрация и логин.
- */
 @Service
 public class AuthService {
 
@@ -26,7 +23,6 @@ public class AuthService {
 
     @Transactional
     public User register(String email, String password, String fullName, String phone, Role role) {
-        // ADMIN нельзя зарегистрировать через API, он есть только в seed-миграции
         if (role == Role.ADMIN) {
             throw new IllegalArgumentException("Role ADMIN cannot be registered");
         }
@@ -45,7 +41,6 @@ public class AuthService {
         User user = userRepository.findByEmail(new Email(email).value())
                 .orElseThrow(InvalidCredentialsException::new);
 
-        // passwordEncoder.matches сам достаёт соль из хеша и сравнивает
         if (!user.isEnabled() || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new InvalidCredentialsException();
         }

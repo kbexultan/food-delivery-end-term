@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.application;
 
 import com.fooddelivery.common.event.OrderCancelled;
@@ -33,13 +32,10 @@ public class OrderService {
     private final ApplicationEventPublisher events;
     private final OrderPolicy policy;
 
-    // Бизнес-метрики: видны в /actuator/prometheus как orders_placed_total и т.д.
-    // (не "orders.created": Prometheus срезает суффикс _created, он зарезервирован)
     private final Counter ordersCreated;
     private final Counter ordersCancelled;
     private final Counter ordersCompleted;
 
-    /** Конструктор без проверок меню (юнит-тесты). */
     public OrderService(OrderRepository repository, ApplicationEventPublisher events, MeterRegistry meterRegistry) {
         this(repository, events, meterRegistry, OrderPolicy.NONE);
     }
@@ -55,10 +51,9 @@ public class OrderService {
         this.ordersCompleted = meterRegistry.counter("orders.completed");
     }
 
-    /** Шаг 1 саги: заказ PENDING + событие OrderCreated для menu-service. */
     @Transactional
     public Order create(UUID customerId, CreateOrderCommand cmd) {
-        policy.validate(cmd.restaurantId(), cmd.items()); // меню + бизнес-правила; при сбое меню — 503
+        policy.validate(cmd.restaurantId(), cmd.items());
         List<OrderItem> items = cmd.items().stream()
                 .map(l -> new OrderItem(l.menuItemId(), l.name(), l.unitPrice(), l.quantity()))
                 .toList();
@@ -78,7 +73,7 @@ public class OrderService {
     public Order get(UUID id, CurrentUser user) {
         Order order = repository.findWithItemsById(id).orElseThrow(() -> new OrderNotFoundException(id));
         if (!canView(order, user)) {
-            throw new OrderNotFoundException(id); // чужой заказ → 404, как будто его нет
+            throw new OrderNotFoundException(id);
         }
         return order;
     }
@@ -93,7 +88,6 @@ public class OrderService {
         return repository.findByRestaurantOwnerId(ownerId, pageable);
     }
 
-    /** Поиск с фильтрами: клиент видит только свои заказы, владелец — заказы своих ресторанов, ADMIN — все. */
     @Transactional(readOnly = true)
     public Page<Order> search(CurrentUser user, OrderSearchCriteria criteria, Pageable pageable) {
         var spec = OrderSpecifications.matching(criteria);
@@ -105,7 +99,6 @@ public class OrderService {
         return repository.findAll(spec, pageable);
     }
 
-    /** Отменить может клиент (только свой заказ) или ADMIN. Компенсация: OrderCancelled → menu вернёт товар. */
     @Transactional
     public Order cancel(UUID id, CurrentUser user) {
         Order order = repository.findWithItemsById(id).orElseThrow(() -> new OrderNotFoundException(id));
@@ -114,13 +107,12 @@ public class OrderService {
             throw new OrderNotFoundException(id);
         }
         String reason = user.isAdmin() ? "Cancelled by admin" : "Cancelled by customer";
-        order.cancel(reason); // статус проверяет сам домен: COMPLETED отменить нельзя → 409
+        order.cancel(reason);
         events.publishEvent(new OrderEventToPublish(OrderCancelled.of(order.getId(), correlationId(order), reason)));
         ordersCancelled.increment();
         return order;
     }
 
-    /** Завершить может только владелец ресторана этого заказа или ADMIN. */
     @Transactional
     public Order complete(UUID id, CurrentUser user) {
         Order order = repository.findWithItemsById(id).orElseThrow(() -> new OrderNotFoundException(id));
@@ -128,12 +120,11 @@ public class OrderService {
         if (!allowed) {
             throw new OrderNotFoundException(id);
         }
-        order.complete(); // только из CONFIRMED, иначе 409
+        order.complete();
         ordersCompleted.increment();
         return order;
     }
 
-    /** Шаг 2 саги (успех). Идемпотентно: повторная доставка того же события ничего не ломает. */
     @Transactional
     public void onStockReserved(UUID orderId, UUID restaurantOwnerId) {
         Order order = repository.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
@@ -144,7 +135,6 @@ public class OrderService {
         order.confirm(restaurantOwnerId);
     }
 
-    /** Шаг 2 саги (отказ): заказ отменяется с причиной от menu. */
     @Transactional
     public void onStockRejected(UUID orderId, String reason) {
         Order order = repository.findById(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
@@ -162,7 +152,6 @@ public class OrderService {
                 || user.id().equals(order.getRestaurantOwnerId());
     }
 
-    // X-Correlation-Id текущего HTTP-запроса уходит в событие → по нему видно цепочку в логах menu
     private static String correlationId(Order order) {
         String current = CorrelationId.current();
         return current != null ? current : order.getId().toString();

@@ -15,10 +15,6 @@ import reactor.core.publisher.Mono;
 
 import java.net.URI;
 
-/**
- * 401 от gateway в том же формате ProblemDetail, что и у сервисов.
- * Это reactive-версия SecurityErrorHandler из common (gateway работает на WebFlux, не на сервлетах).
- */
 public class ProblemDetailAuthenticationEntryPoint implements ServerAuthenticationEntryPoint {
 
     private final ObjectMapper objectMapper;

@@ -1,11 +1,9 @@
-# Ответственный по плану: Zhiger (Kafka, БД, actuator), Bexultan (app.jwt). Написал: Bexultan.
 server:
   port: 8083
 
 spring:
   application:
     name: menu-service
-  # Только из переменных окружения, без значений по умолчанию
   datasource:
     url: ${MENU_DB_URL}
     username: ${MENU_DB_USERNAME}
@@ -54,7 +52,6 @@ logging:
   pattern:
     level: "%5p [${spring.application.name},%X{correlationId:-}]"
 
-# --- Security (зона Security lead): проверка JWT, ключ тот же, что у identity ---
 app:
   jwt:
     secret: ${JWT_SECRET}

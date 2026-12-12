@@ -21,10 +21,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Проверяем сам SecurityConfig на тестовом контроллере (настоящие контроллеры пишет владелец сервиса).
- * @WebMvcTest не поднимает БД и Kafka — только web-слой и security.
- */
 @WebMvcTest(controllers = SecurityConfigTest.TestController.class)
 @Import({SecurityConfig.class, SecurityConfigTest.TestController.class})
 @ActiveProfiles("test")

@@ -23,10 +23,6 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Адреса ТЕКУЩЕГО пользователя. id пользователя всегда берётся из токена, поэтому
- * работать можно только со своими адресами; чужой addressId даёт 404 (см. User.findAddress).
- */
 @RestController
 @RequestMapping("/api/v1/users/me/addresses")
 public class AddressController {
@@ -64,14 +60,12 @@ public class AddressController {
         return userMapper.toResponse(address);
     }
 
-    // 204 No Content: удалили, в ответе тела нет
     @DeleteMapping("/{addressId}")
     public ResponseEntity<Void> deleteAddress(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID addressId) {
         addressService.deleteAddress(CurrentUser.from(jwt).id(), addressId);
         return ResponseEntity.noContent().build();
     }
 
-    // PATCH: меняем только одно свойство адреса (флаг default), а не весь адрес
     @PatchMapping("/{addressId}/default")
     public AddressResponse makeDefault(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID addressId) {
         return userMapper.toResponse(addressService.makeDefault(CurrentUser.from(jwt).id(), addressId));

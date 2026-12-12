@@ -15,11 +15,6 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import java.io.IOException;
 import java.net.URI;
 
-/**
- * Ответы 401 и 403 от Spring Security в формате ProblemDetail (как и остальные ошибки API).
- * 401 (commence): токена нет, он испорчен или истёк.  "Кто ты?"
- * 403 (handle):   токен в порядке, но роли не хватает. "Я знаю, кто ты, но тебе нельзя."
- */
 public class SecurityErrorHandler implements AuthenticationEntryPoint, AccessDeniedHandler {
 
     private final ObjectMapper objectMapper;

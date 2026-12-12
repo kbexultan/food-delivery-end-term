@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.common.web;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -18,16 +17,6 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * ОБЩИЙ формат ошибок всех сервисов: ProblemDetail (RFC 7807, application/problem+json).
- * Каждый сервис объявляет у себя:
- *
- *   @RestControllerAdvice
- *   public class ApiExceptionHandler extends BaseExceptionHandler { ...свои особые случаи... }
- *
- * ResponseEntityExceptionHandler уже переводит в ProblemDetail стандартные ошибки Spring MVC
- * (кривой JSON, неверный метод, неверный тип параметра), а здесь добавлены наши.
- */
 public abstract class BaseExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
@@ -40,31 +29,26 @@ public abstract class BaseExceptionHandler extends ResponseEntityExceptionHandle
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
     }
 
-    // Нарушение правил домена (неверный email, пустой заказ и т.п.)
     @ExceptionHandler(IllegalArgumentException.class)
     public ProblemDetail handleIllegalArgument(IllegalArgumentException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // ?sort=несуществующееПоле → 400, а не 500
     @ExceptionHandler(PropertyReferenceException.class)
     public ProblemDetail handleBadSortProperty(PropertyReferenceException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Unknown sort property: " + ex.getPropertyName());
     }
 
-    // @Version: запись изменили параллельно → 409, клиент может повторить запрос
     @ExceptionHandler(OptimisticLockingFailureException.class)
     public ProblemDetail handleOptimisticLock(OptimisticLockingFailureException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Data was modified concurrently, please retry");
     }
 
-    // Нарушение UNIQUE/FK в БД (например, гонка двух register с одним email) → 409, а не 500
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ProblemDetail handleDataIntegrityViolation(DataIntegrityViolationException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Data conflict");
     }
 
-    // Ошибки Bean Validation (@Valid): поле "errors" вида { "email": "must be a well-formed email address" }
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(
             MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

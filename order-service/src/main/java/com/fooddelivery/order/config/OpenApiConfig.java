@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Bexultan.
 package com.fooddelivery.order.config;
 
 import io.swagger.v3.oas.annotations.OpenAPIDefinition;
@@ -9,7 +8,6 @@ import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import io.swagger.v3.oas.annotations.servers.Server;
 import org.springframework.context.annotation.Configuration;
 
-/** Swagger UI с кнопкой Authorize (bearerAuth = JWT из identity-service). См. OpenApiConfig в identity. */
 @Configuration
 @OpenAPIDefinition(
         info = @Info(title = "Order Service API", version = "v1",

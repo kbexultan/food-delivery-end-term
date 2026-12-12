@@ -17,13 +17,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Выдаём токен настоящим NimbusJwtEncoder и читаем его обратно NimbusJwtDecoder тем же ключом:
- * так проверяем, что подпись HS256 и все claims на месте.
- */
 class TokenServiceTest {
 
-    // Случайный ключ на каждый запуск, в коде нет никакого секрета
     private final JwtProperties properties = new JwtProperties(
             UUID.randomUUID() + "" + UUID.randomUUID(), "food-delivery-test", Duration.ofMinutes(15));
 
@@ -34,7 +29,7 @@ class TokenServiceTest {
     void issuedTokenContainsExpectedClaims() {
         User user = new User(new Email("owner@food.local"), "hash", "Owner", null, Role.RESTAURANT_OWNER);
         UUID userId = UUID.randomUUID();
-        ReflectionTestUtils.setField(user, "id", userId); // в реальности id выставляет Hibernate при сохранении
+        ReflectionTestUtils.setField(user, "id", userId);
 
         IssuedToken issued = tokenService.issueAccessToken(user);
 

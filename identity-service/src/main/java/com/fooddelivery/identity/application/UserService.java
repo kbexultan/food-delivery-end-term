@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity.application;
 
 import com.fooddelivery.identity.domain.Role;
@@ -15,9 +14,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Профиль пользователя.
- */
 @Service
 public class UserService {
 
@@ -33,8 +29,6 @@ public class UserService {
                 .orElseThrow(() -> new UserNotFoundException(id));
     }
 
-    // По каким полям можно сортировать. Всё остальное → 400 (иначе ?sort=passwordHash или опечатка
-    // уходили бы прямо в ORDER BY запроса и давали 500)
     private static final Set<String> SORTABLE = Set.of("email", "fullName", "role", "createdAt");
 
     @Transactional(readOnly = true)
@@ -44,7 +38,6 @@ public class UserService {
                 throw new IllegalArgumentException("Cannot sort by '" + order.getProperty() + "', allowed: " + SORTABLE);
             }
         }
-        // email в БД хранится в нижнем регистре (value object Email), поэтому ищем тоже в нижнем
         String emailPattern = (email == null || email.isBlank())
                 ? "%"
                 : "%" + email.trim().toLowerCase(Locale.ROOT) + "%";
@@ -55,8 +48,6 @@ public class UserService {
     public User updateProfile(UUID id, String fullName, String phone) {
         User user = getById(id);
         user.updateProfile(fullName, phone);
-        // save() не нужен: объект загружен в этой транзакции, Hibernate сам заметит изменения
-        // (dirty checking) и сделает UPDATE при коммите. @Version при этом увеличится.
         return user;
     }
 }

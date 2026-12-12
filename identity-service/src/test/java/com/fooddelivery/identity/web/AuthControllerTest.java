@@ -28,10 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * @WebMvcTest поднимает только web-слой (контроллер, @RestControllerAdvice, security),
- * без БД. AuthService заменён моком.
- */
 @WebMvcTest(AuthController.class)
 @Import({SecurityConfig.class, UserMapper.class})
 @ActiveProfiles("test")

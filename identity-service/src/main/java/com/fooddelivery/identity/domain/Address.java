@@ -13,9 +13,6 @@ import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Адрес доставки. Часть агрегата User: отдельно от пользователя не создаётся.
- */
 @Entity
 @Table(name = "addresses")
 public class Address {
@@ -24,7 +21,6 @@ public class Address {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    // LAZY: при загрузке адреса пользователь не подтягивается, пока он не понадобится
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -51,9 +47,6 @@ public class Address {
 
     protected Address() {
     }
-
-    // Методы ниже package-private (без public): вызвать их может только User из того же пакета.
-    // Поэтому правило "ровно один default" нельзя обойти, например, из контроллера.
 
     Address(User user, String label, String city, String street, String building, String apartment) {
         this.user = user;

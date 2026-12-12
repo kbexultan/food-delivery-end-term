@@ -1,4 +1,3 @@
-// Ответственный по плану: Temirbek. Написал: Temirbek (PR #9), доработал Bexultan.
 package com.fooddelivery.order.web.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -7,10 +6,6 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Тело POST /api/v1/orders. customerId тут нет: он берётся из JWT,
- * иначе клиент мог бы создать заказ от чужого имени.
- */
 public record CreateOrderRequest(
         @Schema(example = "1") @NotNull Long restaurantId,
         @NotEmpty @Size(max = 50) @Valid List<Item> items) {

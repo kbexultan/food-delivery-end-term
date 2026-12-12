@@ -1,10 +1,8 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
-/** Сколько штук какой позиции зарезервировано под заказ (строка таблицы reservation_items). */
 @Embeddable
 public class ReservedItem {
 

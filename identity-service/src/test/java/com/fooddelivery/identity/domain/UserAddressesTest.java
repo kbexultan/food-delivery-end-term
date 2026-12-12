@@ -9,9 +9,6 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Правило адресов в агрегате User. Чистый юнит-тест: без Spring и без БД.
- */
 class UserAddressesTest {
 
     private User user;
@@ -21,7 +18,6 @@ class UserAddressesTest {
         user = new User(new Email("customer@food.local"), "hash", "Customer", null, Role.CUSTOMER);
     }
 
-    // В реальности id адресу выставляет Hibernate при сохранении; в юнит-тесте ставим сами
     private Address add(String label) {
         Address address = user.addAddress(label, "Astana", "Kabanbay Batyr", "53", null);
         ReflectionTestUtils.setField(address, "id", UUID.randomUUID());
@@ -79,7 +75,7 @@ class UserAddressesTest {
 
         user.removeAddress(home.getId());
 
-        assertThat(work.isDefault()).isTrue(); // Work добавлен раньше, чем Gym
+        assertThat(work.isDefault()).isTrue();
         assertThat(gym.isDefault()).isFalse();
         assertThat(user.getAddresses()).containsExactly(work, gym);
     }
@@ -107,13 +103,13 @@ class UserAddressesTest {
     @Test
     void foreignAddressIdIsNotFound() {
         add("Home");
-        UUID foreignId = UUID.randomUUID(); // адрес другого пользователя (или несуществующий)
+        UUID foreignId = UUID.randomUUID();
 
         assertThatThrownBy(() -> user.makeDefault(foreignId)).isInstanceOf(AddressNotFoundException.class);
         assertThatThrownBy(() -> user.removeAddress(foreignId)).isInstanceOf(AddressNotFoundException.class);
         assertThatThrownBy(() -> user.updateAddress(foreignId, "X", "X", "X", "1", null))
                 .isInstanceOf(AddressNotFoundException.class);
-        assertThat(defaultCount()).isEqualTo(1); // ничего не сломалось
+        assertThat(defaultCount()).isEqualTo(1);
     }
 
     @Test

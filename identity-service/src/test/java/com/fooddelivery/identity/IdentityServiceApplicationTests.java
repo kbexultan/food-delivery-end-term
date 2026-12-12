@@ -1,4 +1,3 @@
-// Ответственный по плану: Bexultan. Написал: Bexultan.
 package com.fooddelivery.identity;
 
 import com.fooddelivery.common.test.PostgresTestBase;
@@ -27,11 +26,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Поднимает весь сервис на случайном порту и настоящем PostgreSQL (в Docker через Testcontainers).
- * Контейнер, профиль test и пропуск без Docker — в PostgresTestBase (common test-jar).
- * Flyway применяет миграции, Hibernate проверяет схему (ddl-auto=validate).
- */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class IdentityServiceApplicationTests extends PostgresTestBase {
 
@@ -48,7 +42,7 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
     EntityManagerFactory entityManagerFactory;
 
     @Autowired
-    TestRestTemplate rest; // настоящий HTTP-клиент, ходит на наш сервис
+    TestRestTemplate rest;
 
     @Test
     void flywayCreatesSchemaAndSeedsDemoUsers() {
@@ -59,7 +53,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         assertThat(userRepository.findByEmail("customer@food.local")).isPresent();
     }
 
-    // Проверяем, что BCrypt-хеши в V2__seed_demo_users.sql соответствуют паролям из README
     @Test
     void demoUsersCanLogInWithDocumentedPasswords() {
         assertThat(authService.login("admin@food.local", "Admin123!").accessToken()).isNotBlank();
@@ -67,7 +60,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         assertThat(authService.login("customer@food.local", "Customer123!").accessToken()).isNotBlank();
     }
 
-    // Главный сценарий: register → login → GET /users/me с полученным токеном
     @Test
     void registerThenLoginThenGetMe() {
         ResponseEntity<UserResponse> registered = rest.postForEntity("/api/v1/auth/register",
@@ -76,7 +68,7 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
                 UserResponse.class);
         assertThat(registered.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(registered.getHeaders().getLocation()).hasToString("/api/v1/users/" + registered.getBody().id());
-        assertThat(registered.getBody().email()).isEqualTo("it.user@food.local"); // нормализован Email
+        assertThat(registered.getBody().email()).isEqualTo("it.user@food.local");
 
         ResponseEntity<TokenResponse> login = rest.postForEntity("/api/v1/auth/login",
                 Map.of("email", "it.user@food.local", "password", "Secret123!"),
@@ -108,11 +100,8 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         ResponseEntity<String> response = rest.getForEntity("/api/v1/users/me", String.class);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
-        // CorrelationIdFilter стоит раньше Spring Security → id есть даже в ответе 401
         assertThat(response.getHeaders().getFirst("X-Correlation-Id")).isNotBlank();
     }
-
-    // ---------- Адреса ----------
 
     private String registerAndLogin(String email) {
         rest.postForEntity("/api/v1/auth/register",
@@ -137,24 +126,20 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         String alice = registerAndLogin("alice@food.local");
         String url = "/api/v1/users/me/addresses";
 
-        // Первый адрес становится default
         ResponseEntity<AddressResponse> home = rest.exchange(url, HttpMethod.POST,
                 withToken(alice, address("Home")), AddressResponse.class);
         assertThat(home.getStatusCode()).isEqualTo(HttpStatus.CREATED);
         assertThat(home.getHeaders().getLocation()).hasToString(url + "/" + home.getBody().id());
         assertThat(home.getBody().isDefault()).isTrue();
 
-        // Второй — нет
         AddressResponse work = rest.exchange(url, HttpMethod.POST,
                 withToken(alice, address("Work")), AddressResponse.class).getBody();
         assertThat(work.isDefault()).isFalse();
 
-        // Делаем Work default → Home перестаёт быть default
         rest.exchange(url + "/" + work.id() + "/default", HttpMethod.PATCH, withToken(alice, null), AddressResponse.class);
         AddressResponse[] list = rest.exchange(url, HttpMethod.GET, withToken(alice, null), AddressResponse[].class).getBody();
         assertThat(list).filteredOn(AddressResponse::isDefault).extracting(AddressResponse::label).containsExactly("Work");
 
-        // Удаляем default (Work) → default снова Home
         ResponseEntity<Void> deleted = rest.exchange(url + "/" + work.id(), HttpMethod.DELETE, withToken(alice, null), Void.class);
         assertThat(deleted.getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
         list = rest.exchange(url, HttpMethod.GET, withToken(alice, null), AddressResponse[].class).getBody();
@@ -162,7 +147,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         assertThat(list[0].label()).isEqualTo("Home");
         assertThat(list[0].isDefault()).isTrue();
 
-        // Bob не может трогать адрес Alice → 404 (не 403: не раскрываем, что адрес существует)
         String bob = registerAndLogin("bob@food.local");
         ResponseEntity<String> foreign = rest.exchange(url + "/" + home.getBody().id(), HttpMethod.DELETE,
                 withToken(bob, null), String.class);
@@ -182,8 +166,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         assertThat(sixth.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
     }
 
-    // Изменение адресов увеличивает @Version пользователя. Поэтому два параллельных addAddress
-    // не обойдут лимит: второй коммит упадёт с OptimisticLockingFailureException → 409.
     @Test
     void changingAddressesIncrementsUserVersion() {
         String token = registerAndLogin("version@food.local");
@@ -194,8 +176,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         long after = userRepository.findByEmail("version@food.local").orElseThrow().getVersion();
         assertThat(after).isGreaterThan(before);
     }
-
-    // ---------- ADMIN-поиск ----------
 
     @Test
     @SuppressWarnings("unchecked")
@@ -224,7 +204,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
 
     @Test
     void searchUsesTwoQueriesRegardlessOfAddresses_noNPlusOne() {
-        // У каждого из этих пользователей есть адреса — с N+1 на каждого был бы ещё один SELECT
         for (int i = 0; i < 5; i++) {
             String token = registerAndLogin("nplusone" + i + "@example.com");
             rest.exchange("/api/v1/users/me/addresses", HttpMethod.POST, withToken(token, address("Home")),
@@ -237,7 +216,7 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
                 org.springframework.data.domain.PageRequest.of(0, 20));
 
         assertThat(page.getContent()).hasSize(5);
-        assertThat(stats.getPrepareStatementCount()).isLessThanOrEqualTo(2); // SELECT страницы + SELECT count
+        assertThat(stats.getPrepareStatementCount()).isLessThanOrEqualTo(2);
     }
 
     @Test
@@ -245,6 +224,6 @@ class IdentityServiceApplicationTests extends PostgresTestBase {
         ResponseEntity<String> docs = rest.getForEntity("/v3/api-docs", String.class);
 
         assertThat(docs.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(docs.getBody()).contains("bearerAuth").contains("customer@food.local"); // схема и пример из DTO
+        assertThat(docs.getBody()).contains("bearerAuth").contains("customer@food.local");
     }
 }

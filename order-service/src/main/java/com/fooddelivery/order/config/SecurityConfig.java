@@ -12,33 +12,27 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
-/**
- * Security order-service: все эндпоинты требуют валидный JWT (выдаёт identity-service).
- * Роли проверяются на методах контроллеров через @PreAuthorize, например:
- *   @PreAuthorize("hasRole('CUSTOMER')")
- * Владение (клиент видит только свои заказы) проверяется в application-слое через CurrentUser.get().
- */
 @Configuration
-@EnableMethodSecurity                  // включает @PreAuthorize
-@Import(CommonSecurityConfig.class)    // JwtDecoder, JwtProperties и SecurityErrorHandler из common
+@EnableMethodSecurity
+@Import(CommonSecurityConfig.class)
 public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, SecurityErrorHandler securityErrorHandler)
             throws Exception {
         http
-                .csrf(csrf -> csrf.disable())   // API без cookie → CSRF не нужен
+                .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(SecurityPaths.PUBLIC).permitAll()   // health, prometheus, swagger
+                        .requestMatchers(SecurityPaths.PUBLIC).permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(JwtRoleConverter.create()))
-                        .authenticationEntryPoint(securityErrorHandler)  // токен испорчен/истёк → 401
+                        .authenticationEntryPoint(securityErrorHandler)
                         .accessDeniedHandler(securityErrorHandler))
                 .exceptionHandling(exceptions -> exceptions
-                        .authenticationEntryPoint(securityErrorHandler)  // токена нет → 401
-                        .accessDeniedHandler(securityErrorHandler));     // роли не хватает → 403
+                        .authenticationEntryPoint(securityErrorHandler)
+                        .accessDeniedHandler(securityErrorHandler));
         return http.build();
     }
 }

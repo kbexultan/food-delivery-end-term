@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.messaging;
 
 import com.fooddelivery.common.event.OrderCancelled;
@@ -13,10 +12,6 @@ import org.springframework.kafka.annotation.KafkaHandler;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
-/**
- * События order-service. Ошибка обработки → 2 повтора → order-events.DLT
- * (DefaultErrorHandler из KafkaTopicsConfig в common).
- */
 @Component
 @KafkaListener(topics = Topics.ORDER_EVENTS)
 public class OrderEventsConsumer {
@@ -31,7 +26,7 @@ public class OrderEventsConsumer {
 
     @KafkaHandler
     public void handle(OrderCreated event) {
-        MDC.put(CorrelationId.MDC_KEY, event.correlationId()); // тот же id, что в логах order-service
+        MDC.put(CorrelationId.MDC_KEY, event.correlationId());
         try {
             log.info("OrderCreated received for order {}", event.orderId());
             stockService.reserve(event);

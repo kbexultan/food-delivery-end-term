@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.application;
 
 import com.fooddelivery.common.security.CurrentUser;
@@ -23,7 +22,7 @@ public class MenuItemService {
 
     @Transactional(readOnly = true)
     public List<MenuItem> menu(Long restaurantId) {
-        restaurantService.get(restaurantId); // нет ресторана → 404, а не пустой список
+        restaurantService.get(restaurantId);
         return items.findByRestaurantIdOrderByIdAsc(restaurantId);
     }
 
@@ -58,7 +57,6 @@ public class MenuItemService {
                 .orElseThrow(() -> new MenuItemNotFoundException(itemId));
     }
 
-    /** Поля позиции меню (из запроса), чтобы не передавать 5 параметров по отдельности. */
     public record MenuItemData(String name, String description, BigDecimal price, int stock, boolean available) {
     }
 }

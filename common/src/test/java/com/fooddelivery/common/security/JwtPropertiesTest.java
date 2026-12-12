@@ -9,7 +9,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class JwtPropertiesTest {
 
-    private static final String LONG_ENOUGH = "0123456789abcdef0123456789abcdef"; // ровно 32 байта
+    private static final String LONG_ENOUGH = "0123456789abcdef0123456789abcdef";
 
     @Test
     void rejectsSecretShorterThan32Bytes() {

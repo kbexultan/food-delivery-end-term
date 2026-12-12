@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.persistence;
 
 import com.fooddelivery.menu.domain.Restaurant;

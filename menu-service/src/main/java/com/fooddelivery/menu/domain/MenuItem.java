@@ -1,15 +1,8 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.domain;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 
-/**
- * Позиция меню со складским остатком (stock).
- * Ссылается на ресторан по id (restaurantId), без JPA-связи: это отдельный агрегат,
- * и при выводе меню ресторан не подгружается (нет лишних запросов).
- * @Version: два заказа одновременно уменьшают stock → второй получит конфликт и Kafka повторит обработку.
- */
 @Entity
 @Table(name = "menu_items")
 public class MenuItem {
@@ -58,7 +51,6 @@ public class MenuItem {
         this.available = available;
     }
 
-    /** Можно ли продать quantity штук по цене unitPrice (клиент не может подсунуть свою цену). */
     public boolean canReserve(int quantity, BigDecimal unitPrice) {
         return available && stock >= quantity && price.compareTo(unitPrice) == 0;
     }

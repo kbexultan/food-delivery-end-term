@@ -8,7 +8,6 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Проверяет заказ по данным menu-service и применяет правила из OrderRules. */
 public class MenuOrderPolicy implements OrderPolicy {
 
     private final MenuClient menu;

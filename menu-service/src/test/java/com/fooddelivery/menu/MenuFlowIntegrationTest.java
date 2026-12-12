@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu;
 
 import com.fooddelivery.common.event.OrderCancelled;
@@ -35,11 +34,9 @@ import org.springframework.kafka.test.utils.KafkaTestUtils;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-/** menu-service на настоящих PostgreSQL и Kafka. order-service изображаем сами, отправляя его события. */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MenuFlowIntegrationTest extends PostgresKafkaTestBase {
 
-    // Из сида: владелец owner@food.local и его ресторан Burger House (id 1, позиции 1..3)
     private static final UUID SEED_OWNER = UUID.fromString("00000000-0000-0000-0000-000000000002");
 
     @Autowired
@@ -66,7 +63,7 @@ class MenuFlowIntegrationTest extends PostgresKafkaTestBase {
         ResponseEntity<List> response = rest.exchange("/api/v1/restaurants/1/menu", HttpMethod.GET,
                 new HttpEntity<>(auth(UUID.randomUUID(), CurrentUser.CUSTOMER)), List.class);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
-        assertThat(response.getBody()).hasSizeGreaterThanOrEqualTo(3); // другие тесты могут добавить позиции
+        assertThat(response.getBody()).hasSizeGreaterThanOrEqualTo(3);
     }
 
     @Test
@@ -85,14 +82,12 @@ class MenuFlowIntegrationTest extends PostgresKafkaTestBase {
     @Test
     void sagaReserveThenCompensate() {
         UUID orderId = UUID.randomUUID();
-        int stockBefore = menuItems.findById(2L).orElseThrow().getStock(); // Fries
+        int stockBefore = menuItems.findById(2L).orElseThrow().getStock();
 
-        // order-service создал заказ: 3 порции картошки по 2.50
         kafkaTemplate.send(Topics.ORDER_EVENTS, orderId.toString(), OrderCreated.of(orderId, "corr-it",
                 UUID.randomUUID(), 1L, new BigDecimal("7.50"),
                 List.of(new OrderItemPayload(2L, 3, new BigDecimal("2.50")))));
 
-        // menu ответил StockReserved с владельцем ресторана
         try (Consumer<String, String> consumer = new KafkaConsumer<>(Map.of(
                 "bootstrap.servers", kafka.getBootstrapServers(),
                 "group.id", "test-stock-events",
@@ -107,7 +102,6 @@ class MenuFlowIntegrationTest extends PostgresKafkaTestBase {
         }
         assertThat(menuItems.findById(2L).orElseThrow().getStock()).isEqualTo(stockBefore - 3);
 
-        // Заказ отменили → товар вернулся на склад
         kafkaTemplate.send(Topics.ORDER_EVENTS, orderId.toString(),
                 OrderCancelled.of(orderId, "corr-it", "Cancelled by customer"));
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() ->

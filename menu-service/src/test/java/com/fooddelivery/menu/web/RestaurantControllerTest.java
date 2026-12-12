@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.web;
 
 import com.fooddelivery.common.security.CurrentUser;

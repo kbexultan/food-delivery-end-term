@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.domain;
 
 import java.math.BigDecimal;
@@ -15,10 +14,10 @@ class MenuItemTest {
 
     @Test
     void canReserveOnlyWithEnoughStockSamePriceAndAvailable() {
-        assertThat(burger(10, true).canReserve(3, new BigDecimal("5.0"))).isTrue();   // 5.0 == 5.00
-        assertThat(burger(2, true).canReserve(3, new BigDecimal("5.00"))).isFalse();  // мало на складе
-        assertThat(burger(10, true).canReserve(1, new BigDecimal("1.00"))).isFalse(); // чужая цена
-        assertThat(burger(10, false).canReserve(1, new BigDecimal("5.00"))).isFalse(); // снято с продажи
+        assertThat(burger(10, true).canReserve(3, new BigDecimal("5.0"))).isTrue();
+        assertThat(burger(2, true).canReserve(3, new BigDecimal("5.00"))).isFalse();
+        assertThat(burger(10, true).canReserve(1, new BigDecimal("1.00"))).isFalse();
+        assertThat(burger(10, false).canReserve(1, new BigDecimal("5.00"))).isFalse();
     }
 
     @Test

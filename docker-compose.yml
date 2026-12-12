@@ -1,7 +1,3 @@
-# Ответственный по плану: Zhiger. Написал: Temirbek (PR #9), доработал Bexultan.
-# Запуск всей системы:  cp .env.example .env  (и поменять значения)  →  docker compose up --build
-# Все пароли и ключи берутся из .env (он в .gitignore), в этом файле секретов нет.
-
 services:
   postgres:
     image: postgres:16-alpine
@@ -9,7 +5,6 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: postgres
-      # Для init-databases.sh: создать базы и пользователей сервисов
       IDENTITY_DB_USERNAME: ${IDENTITY_DB_USERNAME}
       IDENTITY_DB_PASSWORD: ${IDENTITY_DB_PASSWORD}
       ORDER_DB_USERNAME: ${ORDER_DB_USERNAME}
@@ -20,7 +15,7 @@ services:
       - ./docker/postgres/init-databases.sh:/docker-entrypoint-initdb.d/init-databases.sh:ro
       - postgres-data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"   # для запуска сервисов из IDE
+      - "5432:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
       interval: 5s
@@ -31,8 +26,7 @@ services:
     image: apache/kafka:3.8.0
     environment:
       KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller          # KRaft: без ZooKeeper
-      # INTERNAL — для контейнеров (kafka:29092), EXTERNAL — для сервисов, запущенных из IDE (localhost:9092)
+      KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
       KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
@@ -123,7 +117,7 @@ services:
       - order-service
       - menu-service
     ports:
-      - "8080:8080"   # единая точка входа для клиента
+      - "8080:8080"
 
 volumes:
   postgres-data:

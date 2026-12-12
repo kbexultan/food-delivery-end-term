@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.messaging;
 
 import com.fooddelivery.common.event.OrderEvent;
@@ -22,7 +21,6 @@ public class StockEventPublisher {
         this.kafka = kafka;
     }
 
-    // Только после коммита: если списание со склада откатилось, ответ в order не уйдёт
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void publish(StockEventToPublish e) {
         OrderEvent event = e.event();

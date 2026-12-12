@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.common.web;
 
 import org.junit.jupiter.api.Test;
@@ -31,7 +30,7 @@ class CorrelationIdFilterTest {
 
         assertThat(seenInsideRequest.get()).isEqualTo("abc-123");
         assertThat(response.getHeader(CorrelationId.HEADER)).isEqualTo("abc-123");
-        assertThat(MDC.get(CorrelationId.MDC_KEY)).isNull(); // после запроса MDC очищен
+        assertThat(MDC.get(CorrelationId.MDC_KEY)).isNull();
     }
 
     @Test
@@ -42,7 +41,7 @@ class CorrelationIdFilterTest {
 
         filter.doFilter(request, response, new MockFilterChain());
 
-        assertThat(response.getHeader(CorrelationId.HEADER)).doesNotContain("FAKE").hasSize(36); // новый UUID
+        assertThat(response.getHeader(CorrelationId.HEADER)).doesNotContain("FAKE").hasSize(36);
     }
 
     @Test

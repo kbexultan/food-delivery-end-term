@@ -1,4 +1,3 @@
-// Ответственный по плану: Zhiger. Написал: Bexultan.
 package com.fooddelivery.menu.web;
 
 import com.fooddelivery.common.security.CurrentUser;
@@ -26,7 +25,6 @@ public class RestaurantController {
         this.service = service;
     }
 
-    /** Смотреть рестораны может любой вошедший пользователь. */
     @GetMapping
     public PageResponse<RestaurantResponse> list(@PageableDefault(size = 20, sort = "name") Pageable pageable) {
         return PageResponse.from(service.list(pageable), RestaurantResponse::from);
@@ -46,7 +44,6 @@ public class RestaurantController {
         return ResponseEntity.created(URI.create("/api/v1/restaurants/" + body.id())).body(body);
     }
 
-    /** Роль — здесь; "свой ли ресторан" — в RestaurantService.loadManaged (чужой → 403). */
     @PutMapping("/{id}")
     @PreAuthorize("hasAnyRole('RESTAURANT_OWNER', 'ADMIN')")
     public RestaurantResponse update(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id,
