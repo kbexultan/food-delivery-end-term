@@ -110,7 +110,7 @@ docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-s
 ```
 
 ### Demo: the failure scenario on demand
-Order more than the stock: the seeded Classic Burger has 100 in stock, so after the successful order (2 taken) an order for 100 is rejected by menu and ends CANCELLED. See step 9 in `http/order-demo.http`.
+Order more than the stock: the seeded Classic Burger has 100 in stock. Order A takes 2 and gets them back when it is cancelled, then order B takes 1 and is completed, so the stock is 99 and an order for 100 (order C) is rejected by menu and ends CANCELLED with a cancelReason. See steps 12–13 in `http/order-demo.http`.
 An unknown dish, a dish from another restaurant, or a total below the minimum is stopped earlier by order-service itself (HTTP 422) and creates no order. A wrong price is rejected by menu (StockRejected).
 
 ## Metrics and health

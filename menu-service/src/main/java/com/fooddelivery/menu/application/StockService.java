@@ -68,6 +68,11 @@ public class StockService {
                         order.items().stream().map(OrderItemPayload::menuItemId).toList())
                 .stream().collect(Collectors.toMap(MenuItem::getId, Function.identity()));
 
+        // Одно блюдо может прийти несколькими строками (50 + 50): проверяем остаток по сумме
+        Map<Long, Integer> totalQty = order.items().stream()
+                .collect(Collectors.groupingBy(OrderItemPayload::menuItemId,
+                        Collectors.summingInt(OrderItemPayload::quantity)));
+
         // Сначала проверяем ВСЕ позиции, потом списываем: всё или ничего
         for (OrderItemPayload line : order.items()) {
             MenuItem item = byId.get(line.menuItemId());
@@ -75,7 +80,7 @@ public class StockService {
                 reject(order, "Menu item " + line.menuItemId() + " not found in restaurant " + order.restaurantId());
                 return;
             }
-            if (!item.canReserve(line.quantity(), line.unitPrice())) {
+            if (!item.canReserve(totalQty.get(line.menuItemId()), line.unitPrice())) {
                 reject(order, "Item '" + item.getName() + "' is unavailable, out of stock or price has changed");
                 return;
             }

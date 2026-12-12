@@ -126,4 +126,39 @@ class StockServiceTest {
         assertThat(burger.getStock()).isEqualTo(13); // вернули ровно один раз
         assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.RELEASED);
     }
+
+    // Заказ, где одно блюдо записано двумя строками
+    private OrderCreated sameBurgerTwice(int first, int second) {
+        return OrderCreated.of(orderId, "corr-1", UUID.randomUUID(), 1L, BigDecimal.TEN, List.of(
+                new OrderItemPayload(10L, first, new BigDecimal("5.00")),
+                new OrderItemPayload(10L, second, new BigDecimal("5.00"))));
+    }
+
+    @Test
+    void sameItemInTwoLines_sumAboveStock_isRejected() {
+        service.reserve(sameBurgerTwice(6, 6)); // 12 > 10, хотя каждая строка по отдельности проходит
+
+        assertThat(burger.getStock()).isEqualTo(10);
+        assertThat(publishedEvent()).isInstanceOf(StockRejected.class);
+    }
+
+    @Test
+    void sameItemInTwoLines_sumWithinStock_isReserved() {
+        service.reserve(sameBurgerTwice(4, 6)); // 10 <= 10
+
+        assertThat(burger.getStock()).isZero();
+        assertThat(publishedEvent()).isInstanceOf(StockReserved.class);
+    }
+
+    @Test
+    void cancelReturnsSumOfAllLinesOfSameItem() {
+        StockReservation reservation = StockReservation.reserved(orderId,
+                List.of(new ReservedItem(10L, 4), new ReservedItem(10L, 6)));
+        when(reservations.findById(orderId)).thenReturn(Optional.of(reservation));
+        when(menuItems.findById(10L)).thenReturn(Optional.of(burger));
+
+        service.release(OrderCancelled.of(orderId, "corr-1", "Cancelled by customer"));
+
+        assertThat(burger.getStock()).isEqualTo(20); // 10 + 4 + 6
+    }
 }

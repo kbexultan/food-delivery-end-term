@@ -1,5 +1,6 @@
-### Demo scenario: login -> menu -> order -> status -> cancel
-### Works in IntelliJ HTTP client and VS Code REST Client. Start everything first (docker compose up).
+### Demo scenario: login -> menu -> order -> cancel (compensation) -> complete -> 409 -> stock rejection -> 401/403/404 -> search
+### Works in IntelliJ HTTP client and VS Code REST Client. Start everything first (docker compose up) and wait 2-3 minutes.
+### Different orders are used for "cancel" (A) and "complete" (B): a completed order can never be cancelled.
 @gateway = http://localhost:8080
 
 ### 1. Login as customer (demo user from identity seed)
@@ -22,76 +23,118 @@ Content-Type: application/json
 ###
 @ownerToken = {{ownerLogin.response.body.accessToken}}
 
-### 3. Restaurants and menu (pick real ids and prices from these responses)
-GET {{gateway}}/api/v1/restaurants
+### 3. Restaurants (paged) and the menu with stock
+GET {{gateway}}/api/v1/restaurants?page=0&size=10&sort=name
 Authorization: Bearer {{token}}
 
 ###
 GET {{gateway}}/api/v1/restaurants/1/menu
 Authorization: Bearer {{token}}
 
-### 4. SUCCESS: create an order (price must equal the menu price)
-# @name createOrder
+### 4. Order A: 2 x Classic Burger (price must equal the menu price) -> 201 PENDING
+# @name orderA
 POST {{gateway}}/api/v1/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
-X-Correlation-Id: demo-success-1
+X-Correlation-Id: demo-order-a
 
 { "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 5.00, "quantity": 2 } ] }
 
 ###
-@orderId = {{createOrder.response.body.id}}
+@orderA = {{orderA.response.body.id}}
 
-### 5. Status: PENDING right after creation, CONFIRMED a moment later
-GET {{gateway}}/api/v1/orders/{{orderId}}
+### 5. Order A a moment later -> CONFIRMED (menu reserved the stock)
+GET {{gateway}}/api/v1/orders/{{orderA}}
 Authorization: Bearer {{token}}
 
-### 6. My orders (paged)
-GET {{gateway}}/api/v1/orders/my?page=0&size=10&sort=createdAt,desc
+### 6. Stock of Classic Burger went down by 2
+GET {{gateway}}/api/v1/menu-items/1
 Authorization: Bearer {{token}}
 
-### 7. Owner sees incoming orders
-GET {{gateway}}/api/v1/orders/incoming
-Authorization: Bearer {{ownerToken}}
+### 7. Compensation: customer cancels the CONFIRMED order A -> CANCELLED
+POST {{gateway}}/api/v1/orders/{{orderA}}/cancel
+Authorization: Bearer {{token}}
 
-### 8. Owner completes the confirmed order
-POST {{gateway}}/api/v1/orders/{{orderId}}/complete
-Authorization: Bearer {{ownerToken}}
+### 8. Stock of Classic Burger is back (OrderCancelled -> menu released the reservation)
+GET {{gateway}}/api/v1/menu-items/1
+Authorization: Bearer {{token}}
 
-### 9. FAILURE: correct price but more than the stock (Classic Burger has 100, step 4 took 2)
-### -> menu answers StockRejected -> order becomes CANCELLED
-# @name badOrder
+### 9. Order B: 1 x Classic Burger -> CONFIRMED a moment later
+# @name orderB
 POST {{gateway}}/api/v1/orders
 Authorization: Bearer {{token}}
 Content-Type: application/json
-X-Correlation-Id: demo-failure-1
+X-Correlation-Id: demo-order-b
+
+{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 5.00, "quantity": 1 } ] }
+
+###
+@orderB = {{orderB.response.body.id}}
+
+### 10. Owner sees incoming orders and completes order B -> COMPLETED
+GET {{gateway}}/api/v1/orders/incoming?page=0&size=10
+Authorization: Bearer {{ownerToken}}
+
+###
+POST {{gateway}}/api/v1/orders/{{orderB}}/complete
+Authorization: Bearer {{ownerToken}}
+
+### 11. Cancelling the COMPLETED order B -> 409 Conflict
+POST {{gateway}}/api/v1/orders/{{orderB}}/cancel
+Authorization: Bearer {{token}}
+
+### 12. FAILURE: 100 burgers. The stock is below 100 now (seed 100, order B took 1),
+###     so menu answers StockRejected and order C ends CANCELLED with a cancelReason
+# @name orderC
+POST {{gateway}}/api/v1/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+X-Correlation-Id: demo-order-c
 
 { "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 5.00, "quantity": 100 } ] }
 
 ###
-@badId = {{badOrder.response.body.id}}
+@orderC = {{orderC.response.body.id}}
 
-### 10. Status of the failed order: CANCELLED with cancelReason
-GET {{gateway}}/api/v1/orders/{{badId}}
+### 13. Order C a moment later -> CANCELLED + cancelReason
+GET {{gateway}}/api/v1/orders/{{orderC}}
 Authorization: Bearer {{token}}
 
-### 11. Compensation: cancel a confirmed order (menu returns the stock)
-POST {{gateway}}/api/v1/orders/{{orderId}}/cancel
-Authorization: Bearer {{token}}
+### 14. No token -> 401
+GET {{gateway}}/api/v1/orders/{{orderA}}
 
-### 12. Negative checks
-# no token -> 401
-GET {{gateway}}/api/v1/orders/{{orderId}}
-
-###
-# owner creates an order -> 403
+### 15. Wrong role: the owner tries to place an order -> 403
 POST {{gateway}}/api/v1/orders
 Authorization: Bearer {{ownerToken}}
 Content-Type: application/json
 
-{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "x", "unitPrice": 1.00, "quantity": 1 } ] }
+{ "restaurantId": 1, "items": [ { "menuItemId": 1, "name": "Classic Burger", "unitPrice": 5.00, "quantity": 1 } ] }
 
-### Health and metrics (direct to order-service)
+### 16. Another customer (201 the first time, 409 on later runs - both are fine)
+POST {{gateway}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "email": "second.customer@food.local", "password": "Second123!", "fullName": "Second Customer", "role": "CUSTOMER" }
+
+###
+# @name secondLogin
+POST {{gateway}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "second.customer@food.local", "password": "Second123!" }
+
+###
+@secondToken = {{secondLogin.response.body.accessToken}}
+
+### 17. Someone else's order -> 404 (we do not reveal that it exists)
+GET {{gateway}}/api/v1/orders/{{orderA}}
+Authorization: Bearer {{secondToken}}
+
+### 18. Search with filters, paging and sorting
+GET {{gateway}}/api/v1/orders/search?status=CANCELLED&restaurantId=1&minTotal=1&page=0&size=5&sort=createdAt,desc
+Authorization: Bearer {{token}}
+
+### Health and business metrics (direct to order-service)
 GET http://localhost:8082/actuator/health/readiness
 
 ###
